@@ -32,7 +32,7 @@ const ON = {
   async open(m) {
     sz = m.sz; if (cv) { pen = new Pen(cv, { keep: m.keep }); raf(frame); }
     seal(g); let def = null; g.game = (d) => { def = d; }; if (typeof m.code !== 'string' || m.code.length > 40000) throw new Oops('big', 'code'); userUrl = mk(new B(['"use strict";' + m.code], { type: 'text/javascript' })); try { load(userUrl); } catch (e) { if (e?.name !== 'SyntaxError') throw e; e.message = e.message.replace(/^.*WorkerGlobalScope': /, ''); post({ t: 'typo', a: e.message }); dead = true; return; } delete g.game;
-    G = adapt(def, 'own'); G.bot = mind(G); GAMES.own = G; post({ t: 'meta', name: G.name, how: G.how, ink: { paper: G.ink.paper, a: G.ink.a, b: G.ink.b, dark: G.ink.dark }, drag: G.drag, point: G.point, music: G.music });
+    G = adapt(def, 'own'); G.bot = mind(G); GAMES.own = G; post({ t: 'meta', name: G.name, how: G.how, ink: { paper: G.ink.paper, a: G.ink.a, b: G.ink.b, dark: G.ink.dark }, drag: G.drag, point: G.point, rub: G.rub, music: G.music });
     const first = start(G, 7919); first.e = []; for (let i = 0; i < 30 && !first.dead; i++) step(G, first, 0, 0);
     if (pen) { const sc = new Scene({}); show = safe((s) => { pen.size(...sz); sc.c ??= { g: 'own', s, i: '', R: 0, D: 1 }; sc.G = G; sc.skin = ROBOT; sc.pts = []; sc.s = s; sc.mode = 'learn'; sc.draw(pen); }); show(start(G, 7919)); }
     level = m.level ?? null; let c = level ? [] : (m.clips ?? []).filter(fits), got = null; if (!level && (!c.length || m.study)) { got = await learn(m.want ?? 1, m.seed ?? 1, m.ms); if (dead) return; c = got.clips; }
@@ -40,8 +40,8 @@ const ON = {
     if (pen) stage(c[(m.pick ?? 0) % Math.max(1, c.length)] ?? null, m.skin, m.ghost); post({ t: 'ready', clip: c[(m.pick ?? 0) % Math.max(1, c.length)] ?? null, clips: m.study ? c : undefined, levels: lv, got: got && { best: got.best, alive: got.alive, tries: got.tries } });
   },
   size(m) { sz = m.sz; }, run(m) { run = !!m.on; },
-  take(m) { if (!S) return; const q = m.from; if (q === 'self') { const k = mine?.clip(); if (k) { const r = replay(G, k.s, unpack(k.i), k.R), from = S.from, at = k.at + k.R, log = mine.log.filter((e) => e[0] <= at), base = mine.base; S.take(m.skin, r.s); S.pre = { base, log, n: at }; S.from = from; } else S.take(m.skin); } else if (q === 'again') { const p = S.pre; S.take(m.skin, S.base); S.pre = p; } else S.take(m.skin); look(); },
-  fresh(m) { level = m.level ?? level; stage(null, m.skin); S.take(m.skin, S.at); look(); }, halt() { if (S?.mode === 'play') { S.mode = 'end'; S.v.since = 0; S.on.end(S.s.sc - S.from); } },
+  take(m) { if (!S) return; S.pace = m.pace; const q = m.from; if (q === 'self') { const k = mine?.clip(); if (k) { const r = replay(G, k.s, unpack(k.i), k.R), from = S.from, at = k.at + k.R, log = mine.log.filter((e) => e[0] <= at), base = mine.base; S.take(m.skin, r.s); S.pre = { base, log, n: at }; S.from = from; } else S.take(m.skin); } else if (q === 'again') { const p = S.pre; S.take(m.skin, S.base); S.pre = p; } else S.take(m.skin); look(); },
+  fresh(m) { level = m.level ?? level; stage(null, m.skin); S.pace = m.pace; S.take(m.skin, S.at); look(); }, halt() { if (S?.mode === 'play') { S.mode = 'end'; S.v.since = 0; S.on.end(S.s.sc - S.from); } },
   async shot() { if (!S || !cv) return; const g = S.fx.gray; S.fx.gray = 0; S.draw(pen); S.fx.gray = g; const b = await createImageBitmap(cv); port.postMessage({ t: 'shot', b }, [b]); },
   press(m) { S?.press(m.x, m.y); }, point(m) { S?.point(m.x, m.y); }, release() { S?.release(); }, move(m) { S?.move(m.d); }, stop() { if (S?.mode === 'play') S.s.dead = 1; },
   clip() { const k = mine?.clip(); if (k) { k.s = quant(k.s); delete k.ok; delete k.at; } post({ t: 'clip', clip: k ?? null }); },

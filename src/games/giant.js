@@ -4,7 +4,7 @@ import { say } from '../core.js';
 import { hsl, al, col, lerp, ink } from '../gl.js';
 const ROW = 25, S = 11.5, FOOT = 14, side = (k) => (k % 2 ? 1 : -1), hard = (s) => clamp((s.c.d ?? 0) + s.k / 90, 0, 1), tol = (q) => (q.w - FOOT) / 2 + 1.4;
 function row(s) {
-  const k = clamp((s.c.d ?? 0) + s.n / 90, 0, 1); s.n++; const e = side(s.n), w = mix(27, 19.5, k) * (s.c.nar ?? 1); let x = s.lx + (rnd(s) < 0.5 ? -1 : 1) * between(s, 5, mix(22, 34, k)); if (x < 18 || x > 82) x = s.lx - (x - s.lx); x = clamp(x, 18, 82); s.lx = x;
+  const k = clamp((s.c.d ?? 0) + s.n / 90, 0, 1); s.n++; const e = side(s.n), w = mix(34, 19.5, k) * (s.c.nar ?? 1); let x = s.lx + (rnd(s) < 0.5 ? -1 : 1) * between(s, 5, mix(15, 34, k)); if (x < 18 || x > 82) x = s.lx - (x - s.lx); x = clamp(x, 18, 82); s.lx = x;
   s.o.push({ k: s.n, x: x + e * S, w, v: Math.floor(rnd(s) * 1e6), g: s.n > 3 && rnd(s) < 0.28 ? 1 : 0 });
 }
 // дома вокруг просвета: вид выводится из числа строки, в запись захода не попадает
@@ -16,13 +16,13 @@ export default {
   name: { ru: 'Исполин', en: 'Giant' }, how: { ru: 'Веди лампу: великан ступит рядом', en: 'Move the lamp: the giant steps there' },
   ink: { paper: '#fff6de', a: '#f0412a', b: '#f5b400', dark: '#1d3b36', low: [0, 0, 0.9], high: [0, 0, 0.9] },
   pal: ['#2a1a4e', '#3a2364', '#ff8f6b'], acc: '#ffd166',
-  init(s) { s.n = 0; s.lx = 50; s.o = []; while (s.o.length < 12) row(s); s.k = 0; s.p = 0; s.P = 46; s.x = 50; s.cb = 0; s.cy = 0; s.f = [[50 - S, -ROW * 0], [50 + S, -ROW * 0.6]]; },
+  init(s) { s.n = 0; s.lx = 50; s.o = []; while (s.o.length < 12) row(s); s.k = 0; s.p = 0; s.P = 60; s.x = 50; s.cb = 0; s.cy = 0; s.f = [[50 - S, -ROW * 0], [50 + S, -ROW * 0.6]]; },
   step(s, h, d, dx) {
     s.x = clamp(s.x + dx / 4, 8, 92); s.cy += (s.k * ROW + (s.p / s.P) * ROW - s.cy) * 0.1; if (++s.p < s.P) return; s.p = 0; s.k++;
     const q = s.o.find((q) => q.k === s.k), e = side(s.k), fx = s.x + e * S, y = s.k * ROW, a = Math.abs(fx - q.x), T = tol(q); s.f[e > 0 ? 1 : 0] = [fx, y];
     if (a > T) { s.dead = 1; s.bad = fx < q.x ? -1 : 1; say(s, 'stomp', fx, y, 1); say(s, 'dead', fx, y); return; }
     const good = a < T * 0.36; s.cb = good ? s.cb + 1 : 0; s.sc += 1 + (good && s.cb > 1 ? 1 : 0); q.hit = s.t; say(s, 'stomp', fx, y, 0); if (good) say(s, 'good', fx, y, s.cb); if (q.g && a < T * 0.7) { q.g = 0; s.sc += 2; say(s, 'gem', q.x, y, 2); }
-    s.P = Math.round(mix(44, 27, hard(s)) / (s.c.sp ?? 1)); while (s.o[0].k < s.k - 4) s.o.shift(); while (s.o.length < 15) row(s);
+    s.P = Math.round(mix(57, 27, hard(s)) / (s.c.sp ?? 1)); while (s.o[0].k < s.k - 4) s.o.shift(); while (s.o.length < 15) row(s);
   },
   bot(s, m, k = 1) {
     const q = s.o.find((q) => q.k === s.k + 1), g = (m.q ??= { r: s.r ^ 555 }), e = side(q.k); if (m.k !== q.k) { m.k = q.k; m.e = (rnd(g) - 0.5) * tol(q) * 0.5; if (k < 1 && rnd(g) < (1 - k) * 0.2) m.e = (rnd(g) < 0.5 ? -1 : 1) * (tol(q) + 2 + rnd(g) * 3); m.w = k < 1 ? 7 : 6; }

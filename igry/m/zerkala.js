@@ -1,0 +1,28 @@
+// Зеркала: луч идёт от фонаря и отражается от зеркал. Тапай зеркала, чтобы луч попал в цветок.
+const W = 21, N = 4, X = (c) => 50 + (c - 1.5) * W, Y = (r) => 92 + (r - 1.5) * W, D = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+// 0 — зеркало «/», 1 — «\»: новое направление по старому
+const bend = (d, o) => (o ? [3, 2, 1, 0] : [1, 0, 3, 2])[d];
+const ray = (s) => { let c = -1, r = s.row, d = 0; const p = [[2, Y(r)]]; for (let i = 0; i < 40; i++) { c += D[d][0]; r += D[d][1]; if (c < 0 || r < 0 || c >= N || r >= N) { p.push([X(c) - D[d][0] * 8, Y(r) - D[d][1] * 8]); return { p, hit: 0 }; } if (c === s.goal[0] && r === s.goal[1]) { p.push([X(c), Y(r)]); return { p, hit: 1 }; } const q = s.m.findIndex((e) => e.c === c && e.r === r); if (q >= 0) { p.push([X(c), Y(r)]); d = bend(d, s.m[q].o); } } return { p, hit: 0 }; };
+const deal = (s) => { const want = Math.min(6, 1 + Math.floor(s.round / 1.7)); for (let q = 0; q < 500; q++) { const k = Math.max(1, want - Math.floor(q / 90)); s.row = Math.floor(rand(N)); let c = -1, r = s.row, d = 0; const used = new Set(), m = []; let ok = 1; for (let i = 0; i <= k && ok; i++) { const L = 1 + Math.floor(rand(k > 2 ? 2.3 : 3)); for (let j = 0; j < L; j++) { c += D[d][0]; r += D[d][1]; if (c < 0 || r < 0 || c >= N || r >= N || used.has(r * N + c)) { ok = 0; break; } used.add(r * N + c); } if (!ok || i === k) break; const o = rand() < 0.5 ? 1 : 0; m.push({ n: 0, c, r, o, w: o }); d = bend(d, o); } if (!ok) continue; s.goal = [c, r]; s.m = m; s.need = 0; m.forEach((e, i) => { if (i === 0 || rand() < 0.5) { e.o = 1 - e.o; s.need++; } }); for (let i = 0; i < Math.min(4, s.round - 2); i++) { const a = Math.floor(rand(N)), b = Math.floor(rand(N)); if (!used.has(b * N + a)) { used.add(b * N + a); const o = rand() < 0.5 ? 1 : 0; m.push({ n: 0, c: a, r: b, o, w: -1 }); } } if (!ray(s).hit) break; } for (const e of s.m) { e.n = ++s.n; e.a = e.o ? -0.785 : 0.785; } s.round++; s.moves = 0; s.end = 0; s.in = 0.001; s.lit = 0.001; };
+const lost = (s, m, r) => { if (m.r !== r) { m.r = r; m.k = (m.k ?? -1) + 1; } return s.id % 5 < 2 && m.k > 4 + (s.id % 9); };
+game({
+  id: 'zerkala', lvl: 2, tag: 'think', touch: true, fam: 'path', rest: 40,
+  name: { ru: 'Зеркала', en: 'Mirrors' }, how: { ru: 'Поверни зеркала, доведи луч до цветка', en: 'Turn mirrors, bring light to the flower' },
+  ink: ['#fff6d6', '#ffd24a', '#6a4fb8', '#17112f'], sky: ['b60+dark70', 'b70+dark60'], music: 'space', goals: [9, 16, 23, 32, 43, 55, 68, 82],
+  text: { ru: 'Луч света отражается от зеркал. Тапни зеркало, и оно повернётся, а луч пойдёт в другую сторону. Доведи свет до спящего цветка, и он раскроется. Сделал без лишних поворотов: два очка. Дальше зеркал становится больше, и не все нужны.', en: 'A beam of light bounces off the mirrors. Tap a mirror to turn it and the beam goes the other way. Bring the light to the sleeping flower and it opens. No wasted turns means two points. Later there are more mirrors, and not all of them matter.' },
+  start(s) { s.id = Math.floor(rand(9999)); s.round = 0; s.n = 0; s.left = 1; deal(s); },
+  step(s, hand) {
+    for (const e of s.m) e.a += ((e.o ? -0.785 : 0.785) + 0.0001 - e.a) * 0.3; s.in = Math.min(0.999, s.in + 0.05); if (s.end) { s.lit = Math.min(0.999, s.lit + 0.06); if (--s.end === 0) deal(s); return; }
+    s.left -= (1 + s.score / 13) / 1700; if (s.left <= 0) { s.left = 0; s.dead = true; return; } if (!hand.tap) return; const e = s.m.find((q) => Math.abs(hand.x - X(q.c)) < W / 2 && Math.abs(hand.y - Y(q.r)) < W / 2); if (!e) return; e.o = 1 - e.o; s.moves++; fx('land', X(e.c), Y(e.r));
+    if (ray(s).hit) { const k = s.moves <= s.need ? 2 : 1; s.score += k; s.left = Math.min(1, s.left + 0.32 + s.need * 0.04); s.end = 52; fx('coin', X(s.goal[0]), Y(s.goal[1]), k); }
+  },
+  bot(s, m) { if (s.end || s.in < 0.6) return null; let e = s.m.find((q) => q.w >= 0 && q.o !== q.w); if (lost(s, m, s.round)) { const o = s.m.filter((q) => q.w < 0 || q.o === q.w || s.m.length < 2); e = o[s.moves % Math.max(1, o.length)] ?? e; } return e ? [X(e.c), Y(e.r)] : null; },
+  draw(s, p) {
+    for (const [x, y, r] of [[12, 176, 0.7], [30, 166, 0.5], [88, 180, 0.7], [70, 164, 0.5], [95, 160, 0.5], [6, 158, 0.5]]) p.dot(x, y, r, 'a40'); p.dot(50, -14, 62, 'b70+dark50'); p.dot(6, 2, 40, 'b60+dark60'); p.dot(96, 0, 42, 'b60+dark60'); p.box(50, 148, 80, 4.6, 'b60+dark50', 2.3); p.box(10 + 40 * s.left, 148, 80 * s.left, 4.6, s.left < 0.25 ? 'a+b30' : 'a', 2.3);
+    p.box(50, 92, 92, 92, 'b60+dark30', 9); p.box(50, 92, 89, 89, 'b70+dark50', 8); for (let i = 0; i < N * N; i++) p.box(X(i % N), Y(Math.floor(i / N)), 19, 19, 'b60+dark50', 5); for (const e of s.m) p.box(X(e.c), Y(e.r), 19 * s.in, 19 * s.in, 'b60+dark10', 5);
+    const q = ray(s).p; for (const [w, c] of [[5.4, 'a30+b50+dark20'], [2.6, 'a'], [1, 'paper']]) for (let i = 1; i < q.length; i++) p.line(q[i - 1][0], q[i - 1][1], q[i][0], q[i][1], w, c); const [gx, gy] = [X(s.goal[0]), Y(s.goal[1])], L = s.lit, end = q.at(-1); if (!s.end) p.dot(end[0], end[1], 2.4, 'a');
+    for (const e of s.m) { const x = X(e.c), y = Y(e.r), z = s.in; if (z < 0.2) continue; p.box(x, y, 21 * z, 5, 'dark', 2.5, e.a); p.box(x, y, 19.4 * z, 3.4, 'paper', 1.7, e.a); p.dot(x, y, 2, 'b'); }
+    p.box(0, Y(s.row), 13, 12, 'dark', 4); p.box(0, Y(s.row), 11, 10, 'b40', 3); p.box(6, Y(s.row), 4, 14, 'dark', 2); p.box(6, Y(s.row), 2.4, 12, 'a', 1.2);
+    if (s.end) p.dot(gx, gy, 12 * L, 'a40+b40'); p.line(gx, gy - 8, gx, gy - 1, 1.6, 'b30'); for (let i = 0; i < 6; i++) { const t = i * 1.047 + 0.52, r = 2.8 + 3.2 * L; p.dot(gx + sin(t + 1.57) * r, gy + 1 + sin(t) * r, 2.9 + 1.3 * L, L > 0.3 ? 'a' : 'b30'); } p.dot(gx, gy + 1, 2.6 + L, L > 0.3 ? 'paper' : 'a40+b20');
+  },
+});

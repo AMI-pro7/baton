@@ -1,0 +1,28 @@
+// Пылесос: веди щётку по комнате и собери всю пыль, пока не кончилась полоска. Носки не трогай.
+const UP = 9;
+game({
+  id: 'pylesos', lvl: 1, tag: 'drag', touch: 'move', fam: 'clean',
+  name: { ru: 'Пылесос', en: 'Vacuum' }, how: { ru: 'Веди щётку, собери всю пыль', en: 'Move the brush, get all the dust' },
+  ink: ['#f9f2e7', '#e4553f', '#6fa08f', '#38312f'], sky: ['a10', 'a10'], music: 'kitchen', goals: [40, 75, 112, 150, 190, 232, 276, 322],
+  text: { ru: 'В комнате живут пыльные комочки. Веди щётку пальцем, и пылесос втянет их один за другим. Полоска сверху показывает время: каждый комочек его немного возвращает. Чистая комната даёт три очка. Носки не трогай, они забивают шланг и съедают время.', en: 'Little dust bunnies live in this room. Move the brush with your finger and the vacuum pulls them in one by one. The bar at the top is your time: every bunny gives a little of it back. A clean room gives three points. Leave the socks alone, they block the hose and waste your time.' },
+  start(s) { s.x = 50.5; s.y = 60.5; s.cx = 40.5; s.cy = 40.5; s.n = 0; s.round = 0; s.left = 900; s.jam = 0; s.puff = 0; this.room(s); },
+  room(s) { s.round++; s.u = []; const k = Math.min(11, 5 + s.round), f = Math.min(3, Math.floor(s.round / 2)); for (let i = 0; i < k + f; i++) { let x = 0, y = 0, q = 0; do { x = rand(10, 90); y = rand(44, 116); } while (++q < 30 && (s.u.some((o) => dist(o.x - x, o.y - y) < (i >= k ? 20 : 14)) || dist(x - s.x, y - s.y) < 18)); s.u.push({ n: ++s.n, x, y, r: rand(3.6, 5), k: i >= k ? 1 : 0, in: 0.01 }); } },
+  step(s, hand) {
+    if (--s.left <= 0) { s.dead = true; return; } if (s.jam > 0) s.jam--; s.puff *= 0.9;
+    if (hand.down && !s.jam) { const x = clamp(hand.x, 8, 92) - s.x, y = clamp(hand.y + UP, 40, 120) - s.y, l = dist(x, y), v = Math.min(l * 0.24, 1.35); if (l > 0.4) { s.x += (x / l) * v; s.y += (y / l) * v; } }
+    const x = s.x - s.cx, y = s.y - s.cy, l = dist(x, y); if (l > 25) { s.cx += (x / l) * (l - 25) * 0.2; s.cy += (y / l) * (l - 25) * 0.2; }
+    for (const q of s.u) { if (q.in < 1) q.in = Math.min(1, q.in + 0.05); const a = s.x - q.x, b = s.y - 3 - q.y, d = dist(a, b); if (q.k) { if (d < 8 && !s.jam) { s.jam = 36; s.left -= 110; q.got = 1; fx('hit', q.x, q.y); } continue; } if (d < 15) { q.x += a * 0.16; q.y += b * 0.16; if (d < 6) { q.got = 1; s.score++; s.puff = 1; s.left = Math.min(900, s.left + mix(26, 7, Math.min(1, s.score / 220))); fx('eat', s.x, s.y); } } }
+    s.u = s.u.filter((q) => !q.got); if (!s.u.some((q) => !q.k)) { s.score += 3; s.left = Math.min(900, s.left + mix(190, 30, Math.min(1, s.round / 16))); fx('coin', 50, 92, 3); this.room(s); }
+  },
+  bot(s) { let c = null, b = 1e9; for (const q of s.u) if (!q.k) { const l = dist(q.x - s.x, q.y - s.y) + (s.u.some((o) => o.k && dist(o.x - q.x, o.y - q.y) < 12) ? 30 : 0); if (l < b) { b = l; c = q; } } if (!c) return null; let bx = c.x, by = c.y; b = 1e9; for (let i = 0; i < 16; i++) { const x = clamp(s.x + cos(i * 0.3927) * 9, 8, 92), y = clamp(s.y + sin(i * 0.3927) * 9, 40, 120); let v = dist(c.x - x, c.y + 3 - y); for (const o of s.u) if (o.k) { const d = dist(o.x - x, o.y + 3 - y); if (d < 12) v += (12 - d) * 6; } if (v < b) { b = v; bx = x; by = y; } } return [bx, by - UP]; },
+  draw(s, p) {
+    for (let i = -1; i < 11; i++) p.box(50, i * 19 - 4, 130, 0.9, 'a10+dark10'); p.dot(50, 79, 37, 'b30'); p.dot(50, 79, 33, 'b15'); p.ring(50, 79, 26, 1.4, 'b40');
+    p.box(50, 170, 130, 66, 'b20'); p.box(50, 136.6, 130, 2.6, 'paper'); p.box(54, 128.5, 72, 5, 'a10+dark20', 2); p.box(54, 139, 66, 20, 'b', 6); p.box(54, 133, 52, 9, 'b70', 3); for (const e of [-1, 1]) { p.box(54 + e * 31, 135, 10, 16, 'b+dark15', 4.5); p.box(54 + e * 14, 141, 14, 10, e > 0 ? 'a60' : 'paper', 3.6, e * 0.2); } p.box(9, 130, 9, 11, 'a60+dark20', 2); for (const [x, y] of [[4, 143], [9, 147], [14, 142]]) p.box(x, y, 5.4, 15, 'b+dark20', 2.7, (9 - x) * 0.09);
+    p.box(50, 1, 130, 46, 'a25+dark20'); p.box(50, 23, 130, 2.4, 'a30+dark35');
+    for (const q of s.u) { const r = q.r * q.in, x = q.x, y = q.y; if (q.k) { p.box(x + 0.8, y - 1, 6, 13 * q.in, 'dark20', 2.6, 0.3); p.box(x, y + 2, 5.6, 10 * q.in, 'paper', 2.4, 0.3); p.box(x + 1.8, y - 3.4, 9 * q.in, 5.4, 'paper', 2.6, 0.3); p.box(x - 1, y + 5, 5.6, 2, 'a', 0.6, 0.3); p.dot(x + 5, y - 2.6, 1.9, 'a'); continue; } p.dot(x + 0.6, y - r * 0.5, r, 'dark20'); p.star(x, y, r * 1.24, 9, 'dark50', q.n + sin(p.time * 2 + q.n) * 0.12); p.dot(x, y, r * 0.75, 'dark40'); for (const e of [-1, 1]) { p.dot(x + e * r * 0.32, y + 0.4, r * 0.24, 'paper'); p.dot(x + e * r * 0.32, y + 0.4, r * 0.12, 'dark'); } }
+    const a = atan2(s.y - s.cy, s.x - s.cx), c = cos(a), d = sin(a), hx = s.cx + c * 8, hy = s.cy + d * 8, mx = (hx + s.x) / 2 - d * 7, my = (hy + s.y) / 2 + c * 7; let x0 = hx, y0 = hy; for (let i = 1; i <= 8; i++) { const u = i / 8, x = (1 - u) * (1 - u) * hx + 2 * u * (1 - u) * mx + u * u * s.x, y = (1 - u) * (1 - u) * hy + 2 * u * (1 - u) * my + u * u * s.y; p.line(x0, y0, x, y, 2.8 + (Math.abs(u - 1 + s.puff) < 0.14 ? 1.8 : 0), 'dark70'); x0 = x; y0 = y; }
+    p.box(s.cx + 1, s.cy - 2, 17, 19, 'dark20', 7, a - 1.57); for (const e of [-1, 1]) p.box(s.cx - d * e * 8 - c * 4, s.cy + c * e * 8 - d * 4, 3.4, 7, 'dark', 1.6, a - 1.57); p.box(s.cx, s.cy, 15, 18, 'a', 7, a - 1.57); p.box(s.cx - c * 1, s.cy - d * 1, 9.5, 12.6, 'a+dark20', 4.6, a - 1.57); p.baton(s.cx - c, s.cy - d, 3, a - 1.57);
+    p.box(s.x + 0.6, s.y - 4.6, 20, 6, 'dark20', 2.4); p.box(s.x, s.y - 3, 20, 6.4, s.jam ? 'dark' : 'a', 2.6); p.box(s.x, s.y - 5.6, 18, 1.6, 'dark', 0.8); p.dot(s.x, s.y, 2.6, 'dark70');
+    p.box(50, 157, 84, 5, 'b40', 2.5); p.box(8 + 42 * (s.left / 900), 157, 84 * (s.left / 900), 5, s.left < 240 ? 'a' : 'b+dark20', 2.5);
+  },
+});

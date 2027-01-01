@@ -4,9 +4,9 @@ import { say } from '../core.js';
 import { hsl, al, col, lerp } from '../gl.js';
 const hard = (s) => clamp((s.c.d ?? 0) + s.n / 120, 0, 1);
 function tile(s) {
-  const k = hard(s), p = s.o[s.o.length - 1]; s.n++; const calm = s.n % 16 < 4; let x = p.x0 + (rnd(s) < 0.5 ? -1 : 1) * between(s, calm ? 4 : 10, calm ? 12 : mix(24, 36, k)); if (x < 16 || x > 84) x = p.x0 - (x - p.x0); x = clamp(x, 16, 84);
+  const k = hard(s), p = s.o[s.o.length - 1]; s.n++; const calm = s.n % 16 < 4; let x = p.x0 + (rnd(s) < 0.5 ? -1 : 1) * between(s, calm ? 4 : mix(6, 11, k), calm ? 12 : mix(17, 36, k)); if (x < 16 || x > 84) x = p.x0 - (x - p.x0); x = clamp(x, 16, 84);
   s.note += Math.floor(between(s, -2, 3)); if (s.note < 0) s.note = 2; if (s.note > 9) s.note = 6;
-  s.o.push({ k: s.n, x, x0: x, w: mix(25, 15.5, k), m: s.n > 24 && rnd(s) < mix(0.08, 0.4, k) * (s.c.mv ?? 1) ? between(s, 7, 13) : 0, ph: between(s, 0, 6), i: s.note, g: rnd(s) < 0.22 ? 1 : 0 });
+  s.o.push({ k: s.n, x, x0: x, w: mix(34, 15.5, k), m: s.n > 24 && rnd(s) < mix(0.08, 0.4, k) * (s.c.mv ?? 1) ? between(s, 7, 13) : 0, ph: between(s, 0, 6), i: s.note, g: rnd(s) < 0.22 ? 1 : 0 });
 }
 export const period = (s) => s.P;
 export default {
@@ -14,13 +14,13 @@ export default {
   name: { ru: 'Мелодия', en: 'Melody' }, how: { ru: 'Веди пальцем влево и вправо', en: 'Drag left and right' },
   ink: { paper: '#f7f5ec', a: '#ff3b6b', b: '#ffd000', dark: '#161616', low: [0, 0.5, 0], high: [0, 0.5, 0] },
   pal: ['#12042e', '#5b0f6e', '#ff4f9a'], acc: '#ff5fd2',
-  init(s) { s.n = 0; s.note = 4; s.o = [{ k: 0, x: 50, x0: 50, w: 30, m: 0, ph: 0, i: 4, g: 0 }]; while (s.o.length < 14) tile(s); s.k = 0; s.p = 0; s.x = 50; s.P = 34; s.cb = 0; s.vx = 0; },
+  init(s) { s.n = 0; s.note = 4; s.o = [{ k: 0, x: 50, x0: 50, w: 36, m: 0, ph: 0, i: 4, g: 0 }]; while (s.o.length < 14) tile(s); s.k = 0; s.p = 0; s.x = 50; s.P = 42; s.cb = 0; s.vx = 0; },
   step(s, h, d, dx) {
     const x = clamp(s.x + dx / 4, 3, 97); s.vx = x - s.x; s.x = x; for (const q of s.o) if (q.m) q.x = q.x0 + dsin(s.t * 0.03 + q.ph) * q.m;
     if (++s.p < s.P) return; s.p = 0; s.k++; const q = s.o.find((q) => q.k === s.k), e = Math.abs(s.x - q.x);
     if (e > q.w / 2 + 1.6) { s.dead = 1; say(s, 'dead', s.x, 0); return; }
     const good = e < q.w * 0.17; s.cb = good ? s.cb + 1 : 0; s.sc += 1 + (good && s.cb > 2 ? 1 : 0) + q.g * 2; q.hit = s.t; say(s, 'note', s.x, s.k, q.i); if (good) say(s, 'good', s.x, 0, s.cb); if (q.g) { say(s, 'gem', s.x, 0, 2); q.g = 0; }
-    s.P = Math.round(mix(33, 21, hard({ c: s.c, n: s.k })) / (s.c.sp ?? 1)); while (s.o[0].k < s.k - 2) s.o.shift(); while (s.o.length < 15) tile(s);
+    s.P = Math.round(mix(41, 21, hard({ c: s.c, n: s.k })) / (s.c.sp ?? 1)); while (s.o[0].k < s.k - 2) s.o.shift(); while (s.o.length < 15) tile(s);
   },
   bot(s, m, k = 1) {
     const q = s.o.find((q) => q.k === s.k + 1), g = (m.q ??= { r: s.r ^ 321 }); if (m.k !== q.k) { m.k = q.k; m.e = (rnd(g) - 0.5) * q.w * 0.3; if (k < 1 && rnd(g) < (1 - k) * 0.14) m.e = (rnd(g) < 0.5 ? -1 : 1) * q.w * 0.95; m.w = k < 1 ? 5 : 6; }

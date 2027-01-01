@@ -1,0 +1,32 @@
+// Четыре: солнца против лун. Тапни колонку, солнце упадёт вниз. Четыре подряд — победа.
+const C = 6, R = 5, W = 14.6, X = (c) => 50 + (c - 2.5) * W, Y = (r) => 97 + (r - 2) * W, WIN = []; // все четвёрки поля
+for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) for (const [a, b] of [[1, 0], [0, 1], [1, 1], [1, -1]]) if (c + a * 3 < C && r + b * 3 < R && r + b * 3 >= 0) WIN.push([0, 1, 2, 3].map((k) => (r + b * k) * C + c + a * k));
+const AT = new Array(C * R).fill(0).map((_, i) => WIN.filter((l) => l.includes(i))), top = (g, c) => { for (let r = 0; r < R; r++) if (!g[r * C + c]) return r; return -1; };
+// сколько стоит ход в клетку i: своя четвёрка, чужая четвёрка, пары и тройки
+const worth = (g, i, me) => { let v = 0; for (const l of AT[i]) { let m = 0, e = 0; for (const j of l) { if (g[j] === me) m++; else if (g[j]) e++; } if (m === 3) v += 1000; else if (e === 3) v += 400; else if (!e) v += [1, 4, 16][m]; else if (!m) v += [0, 2, 9][e]; } return v; };
+const pick = (g, me, dull, odd) => { let to = -1, best = -1e9; for (let c = 0; c < C; c++) { const r = top(g, c); if (r < 0) continue; const i = r * C + c; let v = worth(g, i, me) * (dull ? -1 : 1) + ((c * 7 + odd) % 5) * 0.2; if (!dull && v < 900 && r + 1 < R) { const u = worth(g, i + C, 3 - me); if (u >= 1000) v -= 300; } if (v > best) { best = v; to = c; } } return to; };
+const deal = (s) => { s.g = new Array(C * R).fill(0); s.win = []; s.end = 0; s.f = null; s.in = 0.001; s.turn = s.round > 3 && s.round % 2 ? 2 : 1; s.wait = 34; s.round++; };
+const lost = (s, m, r) => { if (m.r !== r) { m.r = r; m.k = (m.k ?? -1) + 1; } return s.id % 5 < 2 && m.k > 1 + (s.id % 4); };
+game({
+  id: 'chetyre', lvl: 2, tag: 'think', touch: true, fam: 'board', rest: 34,
+  name: { ru: 'Четыре', en: 'Four Suns' }, how: { ru: 'Собери четыре солнца подряд', en: 'Line up four suns before the moons' },
+  ink: ['#fff5e3', '#ffad33', '#7a6fd0', '#25214a'], sky: ['b50', 'a30'], music: 'calm', goals: [6, 13, 20, 28, 37, 47, 58, 70],
+  text: { ru: 'Тапни колонку, и твоё солнце упадёт в неё. Потом ход делает луна. Собери четыре солнца подряд: вбок, вверх или наискосок. За каждые три подряд с местом для четвёртого очко, за четыре сразу пять. Не забывай закрывать дорогу лунам.', en: 'Tap a column and your sun drops in. Then the moon takes its turn. Line up four suns across, up or on the slant. Every three in a line with room for a fourth earns a point, and four earn five. Do not forget to block the moons.' },
+  start(s) { s.id = Math.floor(rand(9999)); s.n = 0; s.round = 0; s.left = 1; s.c = 2; deal(s); },
+  drop(s, c, k) { const r = top(s.g, c); s.f = { n: ++s.n, c, r, k, y: 142.001, v: 0.001 }; s.wait = 0; },
+  land(s) { const { c, r, k } = s.f, i = r * C + c; s.f = null; s.g[i] = k; const four = AT[i].find((l) => l.every((j) => s.g[j] === k)); if (four) { s.win = four.slice(); s.end = 80; if (k === 1) { s.score += 5; s.left = Math.min(1, s.left + 0.4); fx('coin', X(c), Y(r), 5); } else { s.left = Math.max(0.02, s.left - 0.22); fx('hit', X(c), Y(r)); } return; }
+    if (k === 1 && AT[i].some((l) => l.filter((j) => s.g[j] === 1).length === 3 && l.some((j) => !s.g[j]))) { s.score++; s.left = Math.min(1, s.left + 0.1); fx('eat', X(c), Y(r), 1); } else { if (k === 1) s.left = Math.min(1, s.left + 0.03); fx('land', X(c), Y(r)); } if (!s.g.includes(0)) { s.end = 50; s.score += 2; s.left = Math.min(1, s.left + 0.15); return; } s.turn = 3 - k; s.wait = s.turn === 2 ? 22 : 0; },
+  step(s, hand) {
+    s.in = Math.min(0.999, s.in + 0.05); if (s.end) { if (--s.end === 0) deal(s); return; } s.left -= (1 + s.score / 40) / 2000; if (s.left <= 0) { s.left = 0; s.dead = true; return; } if (s.f) { s.f.v += 0.34; s.f.y -= s.f.v; if (s.f.y <= Y(s.f.r)) this.land(s); return; }
+    if (s.turn === 2) { if (--s.wait > 0) return; const r = s.round, k = Math.floor(rand(5)), c = r < 3 ? pick(s.g, 2, 1, k) : rand() < Math.min(0.9, 0.24 + r * 0.06) ? pick(s.g, 2, 0, k) : rand([0, 1, 2, 3, 4, 5].filter((q) => top(s.g, q) >= 0)); this.drop(s, c, 2); return; }
+    if (!hand.tap || hand.y < 40 || hand.y > 146) return; const c = clamp(Math.floor((hand.x - 50) / W + 3), 0, C - 1); s.c = c; if (top(s.g, c) < 0) { fx('hit', X(c), 134); return; } this.drop(s, c, 1);
+  },
+  bot(s, m) { if (s.end || s.f || s.turn === 2 || s.in < 0.8) return null; return [X(pick(s.g, 1, lost(s, m, s.round), 1)), 97]; },
+  coin(p, k, x, y, z = 1) { if (k === 1) { p.dot(x, y, 6.2 * z, 'a+dark10'); p.dot(x, y + 0.3, 5.6 * z, 'a'); p.star(x, y + 0.3, 4.2 * z, 8, 'a40', 0.4); p.dot(x, y + 0.3, 2.3 * z, 'paper'); } else { p.dot(x, y, 6.2 * z, 'dark'); p.dot(x, y + 0.3, 5.6 * z, 'b60+dark60'); p.dot(x - 0.3, y + 0.3, 3.9 * z, 'paper'); p.dot(x + 1.6, y + 1.3, 3.3 * z, 'b60+dark60'); } },
+  draw(s, p) {
+    p.dot(18, 172, 15, 'a40'); p.dot(18, 172, 10, 'a70'); p.dot(84, 170, 9, 'paper'); p.dot(88, 173, 8, 'b50'); p.dot(10, 30, 46, 'b50'); p.dot(94, 26, 54, 'b60'); p.box(50, 14, 130, 74, 'b70+dark20'); p.box(50, 50.4, 130, 2, 'b70+dark40'); p.box(50, 148, 84, 7.4, 'paper', 3.7); p.box(50, 148, 80, 4.6, 'dark10', 2.3); p.box(10 + 40 * s.left, 148, 80 * s.left, 4.6, s.left < 0.25 ? 'a' : 'b', 2.3);
+    for (const x of [7, 93]) { p.box(x, 90, 5, 86, 'b+dark60', 2.5); p.box(x, 47.6, 11, 4, 'b+dark60', 2); } p.box(50, 96, 92, 77, 'b+dark50', 7); p.box(50, 97.6, 92, 76, 'b+dark20', 7); for (let i = 0; i < C * R; i++) { const x = X(i % C), y = Y(Math.floor(i / C)); p.dot(x, y, 6.5, 'b+dark50'); p.dot(x, y - 0.3, 6.1, 'b40'); }
+    const u = (i) => (s.win.includes(i) ? 1 + sin(p.time * 7) * 0.09 : 1); if (s.f) { p.dot(X(s.f.c), Math.min(s.f.y, 140), 1, 'b40'); this.coin(p, s.f.k, X(s.f.c), s.f.y); } s.g.forEach((k, i) => { if (k) this.coin(p, k, X(i % C), Y(Math.floor(i / C)) - (s.end && s.end < 22 ? (22 - s.end) * 4.4 : 0), u(i)); }); if (s.win.length) { const a = s.win[0], b = s.win[3]; if (s.end > 22) p.line(X(a % C), Y(Math.floor(a / C)), X(b % C), Y(Math.floor(b / C)), 2.2, 'paper'); }
+    const me = s.turn === 1 && !s.end; p.baton(24, 38.6 + (me ? Math.abs(sin(p.time * 4)) * 2 : 0), 4.6, 1.57); this.coin(p, 1, 38, 38 + (me ? 1 : 0), me ? 1 : 0.8); this.coin(p, 2, 62, 38, me ? 0.8 : 1); const y = 38.4 + (me ? 0 : Math.abs(sin(p.time * 5)) * 2); p.dot(76, y, 5.6, 'b60+dark70'); p.shape([71, y + 3, 72, y + 8, 75, y + 5], 'b60+dark70'); p.shape([81, y + 3, 80, y + 8, 77, y + 5], 'b60+dark70'); for (const d of [-2, 2]) { p.dot(76 + d, y + 1.4, 1.9, 'paper'); p.dot(76 + d, y + 1.4, 1, 'dark'); } p.shape([75, y - 0.4, 77, y - 0.4, 76, y - 2.2], 'a');
+  },
+});

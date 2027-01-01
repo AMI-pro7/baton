@@ -1,6 +1,6 @@
 // Сцена: показывает чужой заход, даёт его подхватить, пишет ваши касания, рисует искры и тряску.
 import { GAMES } from './games/index.js';
-import { copy, step, Tape, unpack, pack, clip as cut, KEY } from './core.js';
+import { copy, step, start, Tape, unpack, pack, clip as cut, cutSeed, KEY } from './core.js';
 import { col, al, hsl, lerp, ink } from './gl.js';
 import { clamp, mix } from './math.js'; import { FORMS, ROB } from './forms.js';
 import { sound } from './audio.js'; import { spot, TALL } from './rules.js';
@@ -15,13 +15,20 @@ function blend(a, b, k, top = null) {
   if (b && typeof b === 'object') { if (!a || typeof a !== 'object') return b; if (!top && (a.n !== b.n || a.k !== b.k && b.w !== undefined && !b.v)) return a; const o = {}; for (const q in b) o[q] = !(q in a) || q === 'e' ? b[q] : INT.has(q) || KEEP.has(q) || top?.includes(q) ? a[q] : q === 'p' && top && typeof b.P === 'number' && b.p < a.p ? a.p + k : blend(a[q], b[q], k); return o; }
   return a;
 }
+// Мини-игры и чужие: имён полей не знаем. Целые числа держим (это счёт и номера), дробные ведём плавно, предметы узнаём по n.
+function soft(a, b, k) {
+  if (typeof b === 'number') return typeof a !== 'number' ? b : a === b || Number.isInteger(a) && Number.isInteger(b) || Math.abs(b - a) >= 9 ? a : a + (b - a) * k;
+  if (Array.isArray(b)) { if (!Array.isArray(a)) return b; if (!a.length || typeof a[0] !== 'object' || a[0] === null) return a.length === b.length ? a.map((x, i) => soft(x, b[i], k)) : a; return a.map((x, i) => { const y = x?.n === undefined ? (a.length === b.length ? b[i] : null) : b[i]?.n === x.n ? b[i] : b.find((z) => z?.n === x.n); return y ? soft(x, y, k) : x; }); }
+  if (b && typeof b === 'object') { if (!a || typeof a !== 'object') return b; const o = {}; for (const q in b) o[q] = q in a ? soft(a[q], b[q], k) : b[q]; return o; }
+  return a;
+}
 const INT = new Set(['k', 'n', 'r', 'h', 'sc', 'dead', 'm', 'b', 'w', 'c', 'i', 'g', 'z', 'j', 'l', 'id', 'who', 'ph', 'hit', 'ax', 'd', 'cb']);
 export class Scene {
   constructor(hooks = {}) { this.on = hooks; this.parts = []; this.v = { t: 0, f: 0, since: 9, skin: null, ripple: [], parts: [], trail: (g, w) => this.trail(g, w), hero: (g, x, y, r, a) => this.hero(g, x, y, r, a), ghost: (g, x, y) => this.ghostly(g, x, y), skid: (g, s) => this.skid(g, s) }; this.fx = { vig: 0.55, t: 0 }; }
   set skin(k) { this.sk = k; this.v.skin = { ...k, a: col(k.a), b: col(k.b) }; }
   // ---- чужой заход
   load(c, who = ROBOT, { lead = 330 } = {}) {
-    this.c = c; this.G = GAMES[c.g]; this.log = unpack(c.i); this.whoSkin = who; this.lead = lead; this.reset(); return this;
+    this.G = GAMES[c.g]; if (!c.s) c = { ...c, s: start(this.G, c.q) }; this.c = c; this.log = unpack(c.i); this.whoSkin = who; this.lead = lead; this.reset(); return this;
   }
   // Уровень, вызов или заход без конца: пока ты не коснулся, его играет робот.
   open(G, state, goal = 0) { this.c = { g: G.id, s: state, i: '', R: 0, D: 1, sc: 0 }; this.G = G; this.log = []; this.lead = 0; this.whoSkin = ROBOT; this.reset(); this.at = copy(state); this.goal = goal; this.mode = 'demo'; this.wait = 0; this.bm = {}; this.reset = () => { this.s = copy(this.at); this.s.e = []; this.bm = {}; this.pts = []; this.prev = null; this.mode = 'demo'; this.wait = 0; this.fx.gray = 0; }; return this; }
@@ -32,10 +39,10 @@ export class Scene {
   // ---- подхват
   take(skin, from = null) {
     const late = !from && (this.mode !== 'auto' || this.tape.n > this.c.R); const s = copy(from ?? (late ? this.at ?? this.c.s : this.s)); if (late && !from) this.fx.rew = 0.8;
-    if (!from) this.src = this.c.k != null || this.card?.id ? { n: late ? this.c.R : this.tape.n } : null; this.pre = null; this.base = copy(s); this.mode = 'play'; this.s = s; s.e = []; this.n = 0; this.out = []; this.h = 0; this.dx = 0; this.q = []; this.pt = this.was = 0; this.first = true; this.ramp = this.G.calm ? 1 : 0; this.from = s.sc; this.acc = 0; this.skin = skin; this.fx.gray = 0; this.over = 0; this.v.since = 9; this.v.parts = []; this.wow = 0;
+    if (this.G.mini) { const at = late ? this.c.R : this.tape?.n ?? 0; if (!from) this.head = { q: this.c.q, log: this.log.filter((e) => e[0] <= at), n: at }; else if (from === this.card?.state || !this.head) this.head = { q: this.card?.L?.seed ?? this.card?.seed ?? this.c.q ?? 0, log: [], n: 0 }; } if (!from) this.src = this.c.k != null || this.card?.id ? { n: late ? this.c.R : this.tape.n } : null; this.pre = null; this.base = copy(s); this.mode = 'play'; this.s = s; s.e = []; this.n = 0; this.out = []; this.h = 0; this.dx = 0; this.q = []; this.pt = this.was = 0; this.first = true; this.ramp = this.G.calm ? 1 : 0; this.from = s.sc; this.acc = 0; this.skin = skin; this.fx.gray = 0; this.over = 0; this.v.since = 9; this.v.parts = []; this.wow = 0;
     const p = this.G.track?.(s); if (p && late) { this.pts = []; } this.fx.flash = col(skin.a); this.fx.fa = still ? 0.15 : 0.42; this.burst(...(this.heroAt ?? [50, 60]), 26, skin.a, 1.5); this.ring = { x: this.heroAt?.[0] ?? 50, y: this.heroAt?.[1] ?? 60, a: 0 }; this.fx.zoom = 0.07; sound.take();
   }
-  press(x, y) { if (this.mode === 'play') { this.q.push(1); this.point(x, y); } } point(x, y) { if (this.G.point && x != null) this.pt = spot(x * 100, (1 - y) * this.H - (this.H - TALL) / 2); } release() { if (this.mode === 'play') this.q.push(0); } move(dx) { if (this.mode === 'play') this.dx += dx * 4; }
+  press(x, y) { if (this.mode === 'play') { this.q.push(1); this.point(x, y); } } point(x, y) { if (this.G.point && x != null) { const z = this.G.zoom?.(this.H) ?? 1, V = this.H / z; this.pt = spot(50 + ((x - 0.5) * 100) / z, (1 - y) * V - (V - TALL) / 2); } } release() { if (this.mode === 'play') this.q.push(0); } move(dx) { if (this.mode === 'play') this.dx += (dx * 4) / (this.G.mini ? this.G.zoom(this.H ?? 196) : 1); }
   tick() {
     const s = this.s; let dx = 0, hand = 0; this.n++; const was = this.h; if (this.q.length) { const v = this.q.shift(); this.h = v; while (this.q.length > 3) this.q.shift(); }
     if (this.G.drag) { dx = clamp(Math.trunc(this.dx), -60, 60); this.dx -= dx; }
@@ -45,7 +52,7 @@ export class Scene {
     step(this.G, s, this.h, dx); const p = this.G.track?.(s); if (p) { this.pts.push(p[0], p[1]); if (this.pts.length > 110) this.pts.splice(0, 2); }
   }
   // Ваш заход как клип: его можно отправить другу или на сервер.
-  mine() { let log = this.out.slice(), base = this.base; if (log.at(-1)?.[0] !== this.n) log.push([this.n, this.h, 0, 0]); if (this.pre) { const o = this.pre; log = [...o.log, ...log.map(([t, ...z]) => [t + o.n, ...z])]; base = o.base; } return { base, log, src: this.src, pack: pack(log), clip: () => cut(this.G, base, log) }; }
+  mine() { let log = this.out.slice(), base = this.base; if (log.at(-1)?.[0] !== this.n) log.push([this.n, this.h, 0, 0]); if (this.pre) { const o = this.pre; log = [...o.log, ...log.map(([t, ...z]) => [t + o.n, ...z])]; base = o.base; } const hd = this.head; return { base, log, src: this.src, pack: pack(log), clip: () => (this.G.mini && hd ? cutSeed(this.G, hd.q, [...hd.log, ...log.map(([t, ...z]) => [t + hd.n, ...z])]) : cut(this.G, base, log)) }; }
   update(dt) {
     dt = Math.min(dt, 0.05); const v = this.v, f = this.fx, k = (r) => Math.exp(-dt * r); v.t += dt; f.t = v.t; v.since += dt; f.split = (f.split ?? 0) * k(5); f.fa *= k(6.5); f.zoom = (f.zoom ?? 0) * k(5); this.shake = (this.shake ?? 0) * k(6); if (this.mode !== 'rew') f.rew *= k(7); /* толчок, а не дрожь: плавно и не больше двух точек экрана */ f.sx = still ? 0 : Math.sin(v.t * 30) * this.shake * 0.0032; f.sy = still ? 0 : Math.cos(v.t * 26) * this.shake * 0.0022; if (this.ring) { this.ring.a += dt * 1.7; if (this.ring.a > 1) this.ring = null; }
     let sp = 1;
@@ -54,7 +61,8 @@ export class Scene {
     else if (this.mode === 'fell') { this.wait += dt; f.gray = Math.min(0.55, f.gray + dt * 1.6); if (this.wait > 0.75) { this.mode = 'rew'; this.ri = this.hist.length - 1; sound.rewind(); f.rew = 1; this.on.rewind?.(); } }
     else if (this.mode === 'rew') { f.gray *= k(4); this.ri -= dt * 62; const i = Math.max(0, Math.floor(this.ri)), h = this.hist[i]; if (h) { this.s = h; const p = this.G.track?.(h); if (p) { while (this.pts.length > 4 && this.pts[this.pts.length - 1] > p[1]) this.pts.splice(-2); } } if (i <= 0 || (this.at && h && h.t <= this.at.t)) { this.mode = 'hold'; this.wait = 0; if (this.at) this.s = copy(this.at); this.on.hold?.(); } }
     else if (this.mode === 'hold') { this.wait += dt; if (this.wait > 6) { this.reset(); this.on.loop?.(); } }
-    else if (this.mode === 'play') { this.ramp = Math.min(1, this.ramp + dt / 0.95); sp = mix(0.16, 1, this.ramp * this.ramp); this.run(dt * sp, () => { this.prev = copy(this.s); this.tick(); return this.s.dead; }); if (this.s.dead) { this.mode = 'end'; v.since = 0; f.split = 2.2; this.shake = 1.6; f.fa = 0.3; f.flash = [1, 1, 1]; this.wait = 0; this.on.end?.(this.s.sc - this.from); } }
+    else if (this.mode === 'play') { this.ramp = Math.min(1, this.ramp + dt / 0.95); sp = mix(0.16, 1, this.ramp * this.ramp) * (this.pace ?? 1); this.run(dt * sp, () => { this.prev = copy(this.s); this.tick(); return this.s.dead; }); if (this.s.dead) { this.mode = 'end'; v.since = 0; f.split = 2.2; this.shake = 1.6; f.fa = 0.3; f.flash = [1, 1, 1]; this.wait = 0; this.on.end?.(this.s.sc - this.from); } }
+    else if (this.mode === 'left') { /* ушёл листать: игра замерла */ }
     else if (this.mode === 'end') { this.wait += dt; f.gray = Math.min(0.7, f.gray + dt * 1.1); }
     for (const p of this.parts) { p.l -= dt * p.d; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= k(2.2); p.vy = p.vy * k(2.2) - (p.g ?? 0) * dt; } this.parts = this.parts.filter((p) => p.l > 0); for (const r of v.ripple) r.a += dt * 1.9; v.ripple = v.ripple.filter((r) => r.a < 1); for (const p of v.parts) { p.vy -= 160 * dt; p.y += p.vy * dt; p.a += dt * 0.9; p.x += p.vx * dt; p.z += p.vz * dt; } v.parts = v.parts.filter((p) => p.a < 1);
   }
@@ -102,7 +110,7 @@ export class Scene {
     const dark = F[0][0] === 'b' && F[0][7][2] > 0.9 || F[0][0] === 'd' && F[0][4][2] > 0.9; if (dark) one(F[0], 0.4, ink(0, 0, 1)); one(F[0], 0.24, dark ? ink(0, 0, 0) : ink(0, 0, 1)); for (const f of F) one(f, 0);
   }
   draw(g, off = 0, clear = true) {
-    const G = this.G, v = this.v, move = (this.mode === 'auto' || this.mode === 'play' || this.mode === 'demo') && this.prev && !this.s.dead && this.prev.t === this.s.t - 1, s = move ? blend(this.prev, this.s, v.f, G.keep ?? []) : this.s; if (move) v.f = 0; v.pts = this.pts; this.H = (g.h / g.w) * 100; v.cy = this.cam = G.cam(s, this.H); g.inks(G.ink); g.begin(v.cy, 0, G.zoom?.(this.H) ?? 1); const I = G.ink; g.sky(I.low, I.high, I.lo, I.hi); G.look(s, g, v);
+    const G = this.G, v = this.v, move = (this.mode === 'auto' || this.mode === 'play' || this.mode === 'demo') && this.prev && !this.s.dead && this.prev.t === this.s.t - 1, s = !move ? this.s : G.mini || G.guest ? { ...this.s, g: soft(this.prev.g, this.s.g, v.f) } : blend(this.prev, this.s, v.f, G.keep ?? []); if (move) v.f = 0; v.pts = this.pts; this.H = (g.h / g.w) * 100; v.cy = this.cam = G.cam(s, this.H); g.inks(G.ink); g.begin(v.cy, 0, G.zoom?.(this.H) ?? 1); const I = G.ink; g.sky(I.low, I.high, I.lo, I.hi); G.look(s, g, v);
     for (const p of this.parts) g.dot(p.x, p.y, p.r * p.l, al(p.c, p.l), 0.4 * p.l, 1.6); if (this.ring) { const z = this.ring; g.ring(this.heroAt?.[0] ?? z.x, this.heroAt?.[1] ?? z.y, 4 + z.a * 70, 2.4 * (1 - z.a), al(col(this.sk.a), 1 - z.a), 0.5 * (1 - z.a), 6); }
     g.fx = this.fx; g.show(off, clear);
   }

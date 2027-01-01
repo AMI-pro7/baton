@@ -78,3 +78,6 @@ export function clip(G, snap, log, { lead = 480, near = G.near ?? 70, far = G.fa
   const cut = log.filter((e) => e[0] > from[0]).map(([a, ...z]) => [a - from[0], ...z]);
   return { at: from[0], g: G.id, s: from[1], i: pack(cut), R: R - from[0], D: D - from[0], sc: s.sc, lv: Math.round(G.lv(all.get(R) ?? s) * 100) / 100, ok };
 }
+// Заход маленькой игры хранится от самого начала: номер начала q и касания. Снимок состояния не нужен, его всегда можно получить заново.
+export const snap = (G, c) => (c.s ? copy(c.s) : start(G, c.q));
+export function cutSeed(G, q, log) { const c = clip(G, start(G, q), log, { lead: 1e9 }); if (!c) return null; if (!c.ok) c.R = Math.max(0, c.D - 150); delete c.s; c.q = q; c.at = 0; return c; }

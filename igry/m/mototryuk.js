@@ -1,0 +1,33 @@
+// Трюк: мотоцикл летит с трамплина. Держи — крутит сальто назад, отпусти — выравнивается. Приземлись на оба колеса.
+const hard = (s) => Math.min(1, s.score / 70), ME = 32, BASE = 58, TURN = 6.283185, GRAV = 0.03, W = 0.085, SINK = 0.02;
+const ground = (s, x) => { for (const r of s.r) { const k = (x - r.x) / 30; if (k >= 0 && k <= 1) return BASE + r.h * k * k; } return BASE; };
+game({
+  id: 'mototryuk', lvl: 3, tag: 'hold', hold: true, fam: 'flip',
+  name: { ru: 'Трюк', en: 'Stunt' }, how: { ru: 'В воздухе держи: сальто. Сядь на колёса', en: 'Hold in the air to flip, land on wheels' },
+  ink: ['#ffebcb', '#dc4530', '#e7a04a', '#3b1f2c'], sky: ['a20', 'b40'], music: 'run', goals: [6, 12, 20, 30, 42, 56, 72, 92],
+  text: { ru: 'Мотоцикл сам разгоняется и взлетает с трамплина. В воздухе держи палец, и он крутит сальто назад, отпусти, и вращение прекратится, а нос медленно пойдёт вниз. Приземлиться надо на оба колеса. Ровная посадка даёт очко сверху, каждое полное сальто ещё три. Не уверен, не крути: простой прыжок тоже считается.', en: 'The motorbike speeds up by itself and flies off the ramp. In the air, hold to spin a backflip and let go to stop, then the nose slowly drops. Land on both wheels. A level landing adds a point and every full flip adds three more. Not sure? Do not flip, a plain jump counts too.' },
+  start(s) { s.x = 0; s.y = BASE; s.v = 1; s.u = 0; s.a = 0; s.w = 0; s.air = 0; s.base = 0; s.miss = 0; s.age = 0; s.n = 0; s.hit = 0; s.dust = 0; s.r = []; s.flip = 0; this.ramp(s, 110); },
+  ramp(s, x) { s.r.push({ n: ++s.n, x, h: s.n === 1 ? 11 : mix(13, 19, hard(s)) * rand(0.9, 1.1), up: s.n === 1 ? 0.86 : mix(1.45, 2.05, hard(s)) * rand(0.94, 1.06) }); },
+  step(s, hand) { s.age++; /* первые 11 секунд ошибки ничего не стоят */
+    const h = hard(s); s.v += (mix(0.95, 1.4, h) - s.v) * 0.02; if (s.hit) { s.a += (s.base + 1.9 - s.a) * 0.06; s.x += 0.25; s.y += (BASE + 2 - s.y) * 0.12; if (--s.hit === 0) { s.a = s.base = s.base + TURN * 2; s.y = BASE; } return; }
+    s.x += s.v; if (s.dust > 0) s.dust--;
+    if (!s.air) { const r = s.r.find((q) => s.x >= q.x && s.x < q.x + 30), want = r ? 0.06 * (s.x - r.x) * r.h * 0.0364 : 0; s.y = ground(s, s.x); s.a += (s.base + want - s.a) * 0.3; if (r && s.x + s.v >= r.x + 30) { s.air = 1; s.u = r.up; s.w = 0; s.flip = 0; fx('jump', ME, s.y); this.ramp(s, r.x + 30 + s.v * (2 * r.up / GRAV + 18) + rand(74, 100)); } }
+    else {
+      s.w += ((hand.down ? W : -SINK) - s.w) * 0.22; s.a += s.w; s.u -= GRAV; s.y += s.u; const k = Math.round((s.a - s.base) / TURN); if (k > s.flip) { s.flip = k; fx('note', ME, s.y + 8, k + 2); }
+      if (s.y <= ground(s, s.x) && s.u < 0) { s.y = ground(s, s.x); s.air = 0; const to = s.base + TURN * k, off = Math.abs(s.a - to); if (off < mix(0.8, 0.62, h)) { const n = 1 + k * 3 + (off < 0.24 ? 1 : 0); s.base = to; s.score += Math.max(1, n); s.dust = 24; fx(n > 1 ? 'coin' : 'land', ME, s.y + 10, Math.max(1, n)); } else { s.miss += s.age > 660 ? 1 : 0; s.hit = 62; s.base = to; fx('hit', ME, s.y + 4); if (s.miss > 2) s.dead = true; } }
+    }
+    s.r = s.r.filter((q) => q.x > s.x - 90);
+  },
+  bot(s) { if (!s.air) return false; const t = (s.u + Math.sqrt(Math.max(0, s.u * s.u + 2 * GRAV * (s.y - BASE)))) / GRAV; let to = s.base; for (let k = 1; k < 4; k++) if (s.base + TURN * k < s.a + W * (t - 9)) to = s.base + TURN * k; if (s.a > to + 1.2) to += TURN; return s.a + s.w * 3.6 - SINK * Math.max(0, t - 4) < to; },
+  draw(s, p) {
+    const X = (x) => x - s.x + ME, mod = (v, m) => ((v % m) + m) % m; p.dot(68, 106, 19, 'paper'); p.dot(68, 106, 14.5, 'a30'); for (let i = -1; i < 3; i++) { const k = i + Math.floor((s.x * 0.15) / 64), x = i * 64 - mod(s.x * 0.15, 64) + 16, h = 26 + mod(k * 11, 19); p.box(x, 56 + h / 2, 36, h, 'a40+b40', 3); p.box(x + 20, 56 + h * 0.3, 26, h * 0.6, 'a40+b40', 3); p.box(x - 1, 56 + h - 2.6, 32, 2.4, 'a50+b50', 1.2); } for (let i = -1; i < 5; i++) { const k = i + Math.floor((s.x * 0.4) / 32), x = i * 32 - mod(s.x * 0.4, 32); p.dot(x, 44 + mod(k * 7, 9), 20, 'b70+a10'); }
+    for (let i = -1; i < 4; i++) { const k = i + Math.floor(s.x / 46), q = k * 46 + 12; if (s.r.some((r) => q > r.x - 8 && q < r.x + 36)) continue; const x = X(q), z = mod(k * 5, 3) * 0.16 + 0.8; p.box(x, BASE + 8 * z, 4.4 * z, 18 * z, 'dark50+b60', 2.2 * z); p.box(x - 5 * z, BASE + 9 * z, 3 * z, 8 * z, 'dark50+b60', 1.5 * z); p.box(x - 2.6 * z, BASE + 6.4 * z, 6 * z, 2.8 * z, 'dark50+b60', 1.4 * z); p.box(x + 5 * z, BASE + 12 * z, 3 * z, 7 * z, 'dark50+b60', 1.5 * z); p.box(x + 2.6 * z, BASE + 9.6 * z, 6 * z, 2.8 * z, 'dark50+b60', 1.4 * z); }
+    p.box(50, BASE - 44, 130, 86, 'b+a20'); p.box(50, BASE - 2, 130, 4, 'a50+b60+dark20'); for (let i = -1; i < 4; i++) { const x = i * 42 - mod(s.x, 42); p.box(x, 44, 16, 1.8, 'b+a40', 0.9); p.box(x + 20, 30, 22, 2, 'b+a40', 1); p.box(x + 6, 14, 26, 2.2, 'b+a40', 1.1); }
+    for (const r of s.r) { const x = X(r.x); if (x > 120 || x < -40) continue; for (let i = 0; i < 6; i++) { const a = i / 6, b = (i + 1) / 6; p.shape([x + 30 * a, BASE, x + 30 * a, BASE + r.h * a * a, x + 30 * b + 0.1, BASE + r.h * b * b, x + 30 * b + 0.1, BASE], 'a'); } for (let i = 0; i < 6; i++) { const a = i / 6, b = (i + 1) / 6; p.line(x + 30 * a, BASE + r.h * a * a, x + 30 * b, BASE + r.h * b * b, 1.8, 'dark'); } p.box(x + 29, BASE + r.h / 2, 2, r.h, 'dark'); p.box(x + 21, BASE + 3, 8, 1.6, 'paper', 0.8); }
+    const far = Math.min(1, (s.y - BASE) / 70); p.box(ME, BASE - 1, 24 - far * 12, 1.6, 'dark', 0.8); if (s.dust) for (let i = 0; i < 3; i++) p.dot(ME - 14 - i * 5 - (24 - s.dust) * 0.4, BASE + 2 + i, (3.6 - i * 0.6) * (s.dust / 24), 'b40');
+    const r = s.a, c = cos(r), n = sin(r), ox = ME, oy = s.y + 8, B = (x, y, w, h, q, o = 0, a = 0) => p.box(ox + x * c - y * n, oy + x * n + y * c, w, h, q, o, r + a), D = (x, y, e, q) => p.dot(ox + x * c - y * n, oy + x * n + y * c, e, q), N = (x, y, X, Y, w, q) => p.line(ox + x * c - y * n, oy + x * n + y * c, ox + X * c - Y * n, oy + X * n + Y * c, w, q);
+    for (const e of [-8.6, 8.8]) { D(e, -3, 5, 'dark'); D(e, -3, 2.9, 'paper'); D(e, -3, 1.3, 'dark'); } N(8.8, -3, 5.6, 6, 1.5, 'dark'); N(5.6, 6, 3.4, 8, 1.3, 'dark'); N(-8.6, -3, -1, -1, 1.8, 'dark60'); B(-0.6, -1, 7.4, 5, 'dark', 1.6); B(0.4, 3, 12.6, 4.4, 'a', 2.2, 0.1); B(-7.4, 4, 9, 2.4, 'dark', 1.2, -0.12); B(7.8, 3.4, 3, 3.6, 'paper', 1.2); N(-11, 0.4, -4, -2, 1.5, 'paper');
+    N(-3.4, 6, -1.6, 1.4, 1.9, 'a+dark30'); N(-2, 10, 3.6, 8, 1.5, 'a+dark30'); { const x = -3, y = 10.6; p.baton(ox + x * c - y * n, oy + x * n + y * c, 4, r - 0.25); } B(-2.4, 15, 6.4, 2.6, 'a', 1.3, -0.25);
+    p.box(86, 168, 23, 9, 'paper', 4.5); for (let i = 0; i < 3; i++) p.dot(79 + i * 7, 168, 2.5, i < 3 - s.miss ? 'a' : 'dark20');
+  },
+});

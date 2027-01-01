@@ -1,10 +1,12 @@
 # Батон / Baton
 
-Лента маленьких игр, которые играют сами. Коснись, и дальше играешь ты. У каждой игры есть уровни, вызов другу и рекорд.
+Больше двухсот маленьких игр в одной ленте. Они играют сами: коснись, и дальше ты. Надоела игра, смахни вверх. У каждой есть уровни, вызов другу, лайки и рекорд. Ленту можно [скачать в телефон](https://playbaton.app/offline/) и играть в самолёте без связи.
 
-A feed of tiny games that play themselves. Tap, and it's you. Every game has levels, a challenge link and a best score.
+More than two hundred tiny games in one feed. They play themselves: tap, and it's you. Bored? Swipe up. Every game has levels, a challenge link, likes and a best score. You can [save the feed](https://playbaton.app/en/offline/) and play on a plane with no signal.
 
-**[Играть](https://playbaton.app/)** · **[Play](https://playbaton.app/en/)**
+**[Играть](https://playbaton.app/)** · **[Play](https://playbaton.app/en/)** · [все игры / all games](https://playbaton.app/games/)
+
+[![Baton](https://playbaton.app/share-en.jpg)](https://playbaton.app/en/)
 
 ## Сделай свою игру / Make your own game
 

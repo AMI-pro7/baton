@@ -1,0 +1,27 @@
+// Буран: снегоуборщик бросает снежки, пока палец на экране. Число на глыбе — сколько раз попасть.
+const hard = (s) => Math.min(1, s.score / 420), X = (i) => 12 + i * 19, TY = 52, SZ = 16.4;
+game({
+  id: 'asteroidy', lvl: 2, drag: true, fam: 'shoot',
+  name: { ru: 'Буран', en: 'Snowstorm' }, how: { ru: 'Веди машину, разбивай снежные глыбы', en: 'Steer the plough, break the snow blocks' },
+  ink: ['#eff5fc', '#ffa42b', '#5f86d6', '#16203f'], sky: ['b50+dark60', 'b40+dark70'], music: 'drive', goals: [24, 60, 105, 160, 225, 300, 390, 490],
+  text: { ru: 'На дорогу валятся снежные глыбы. Пока палец на экране, снегоуборщик бросает снежки вверх. Число на глыбе говорит, сколько раз в неё надо попасть, столько же очков она и даёт. Разбей глыбу со звездой, и полетят сразу три снежка. Не успел, объезжай: есть три жизни.', en: 'Blocks of snow are sliding down the road. While your finger is on the screen the plough throws snowballs ahead. The number on a block is how many hits it needs, and how many points it gives. Break the block with a star to throw three at once. If you are late, drive around: you have three lives.' },
+  start(s) { s.x = 50.5; s.n = 0; s.miss = 0; s.safe = 0; s.q = []; s.f = []; s.t = 0; s.at = 0; s.rows = 0; s.pow = 0; s.d = 0; s.kick = 0.01; for (const y of [118, 158]) this.row(s, y); },
+  row(s, y) { const h = hard(s), k = s.rows++ < 2 ? 3 : rand() < mix(0.25, 0.8, h) ? 4 : 3, a = [0, 1, 2, 3, 4]; for (let i = 4; i > 0; i--) { const j = Math.floor(rand(i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } const star = s.rows % 5 === 0 ? 1 : 0; for (let i = 0; i < k; i++) { const v = 1 + Math.floor(rand(mix(2.6, 15, h)) * (i ? 1 : 0.5)); s.q.push({ n: ++s.n, x: X(a[i]), y, v, w: v, k: star && !i ? 1 : 0, hit: 0.01 }); } },
+  step(s, hand) {
+    const v = mix(0.2, 0.66, hard(s)); s.d += v; s.x = clamp(s.x + hand.dx, 8, 92); s.kick *= 0.8; if (s.safe > 0) s.safe--; if (s.pow > 0) s.pow--; let top = 0; for (const q of s.q) { q.y -= v; q.hit *= 0.8; top = Math.max(top, q.y); } if (top < 166) this.row(s, top + mix(43, 37, hard(s)));
+    if (hand.down && ++s.t >= mix(12, 8.5, hard(s))) { s.t = 0; s.kick = 1; for (const e of s.pow ? [-1, 0, 1] : [0]) s.f.push({ n: ++s.n, x: s.x + e * 3, y: TY + 12, u: e * 0.5 }); }
+    for (const o of s.f) { o.y += 2.7; o.x += o.u; for (const q of s.q) if (q.v > 0 && Math.abs(o.x - q.x) < 9.6 && o.y > q.y - 8 && o.y < q.y + 9) { o.got = 1; q.v--; q.hit = 1; if (!q.v) { s.score += q.w; fx(q.w > 2 ? 'coin' : 'eat', q.x, q.y, q.w); if (q.k) { s.pow = 420; fx('boom', q.x, q.y); } } else fx('hit', o.x, q.y - 8); break; } }
+    s.f = s.f.filter((o) => !o.got && o.y < 190 && o.x > 0 && o.x < 100); for (const q of s.q) if (q.v > 0 && !s.safe && q.y - 8 < TY + 10 && q.y > TY + 4 && Math.abs(q.x - s.x) < 13) { q.v = 0; s.miss++; s.safe = 110; fx('boom', q.x, q.y); if (s.miss > 2) s.dead = true; } s.q = s.q.filter((q) => q.v > 0 && q.y > -28);
+  },
+  bot(s) {
+    const v = mix(0.2, 0.66, hard(s)), rate = mix(12, 8.5, hard(s)) / (s.pow ? 2 : 1); let to = null, b = 1e9; const low = s.q.filter((q) => q.y > TY - 18 && q.y < TY + 44); for (const q of s.q) { if (q.y < TY + 24) continue; const need = q.v * rate + Math.abs(q.x - s.x) * 0.6, have = (q.y - TY - 24) / v; if (need > have) continue; const c = q.y + need * 0.12 - q.k * 30; if (c < b) { b = c; to = q.x; } }
+    const bad = (x) => low.some((q) => Math.abs(q.x - x) < 16 && (q.y < TY + 24 || q.v * rate > (q.y - TY - 20) / v)); if (to === null || bad(to)) { let m = 1e9; const wall = low.filter((q) => q.y < TY + 22 && q.y > TY - 2); for (let x = 8; x <= 92; x += 3) if (!bad(x) && Math.abs(x - s.x) < m && !wall.some((q) => (q.x - s.x) * (q.x - x) < 0)) { m = Math.abs(x - s.x); to = x; } } return to === null ? 0 : clamp((to - s.x) * 0.14, -2.4, 2.4);
+  },
+  draw(s, p) {
+    p.box(50, 90, 99, 240, 'b40+dark55'); for (let i = -1; i < 6; i++) { const y = ((((i * 44 - s.d * 1.0) % 264) + 264) % 264) - 30; for (const x of [33.5, 66.5]) p.box(x, y, 1.3, 12, 'b30+dark35', 0.6); } for (const e of [-1, 1]) { p.box(50 + e * 52, 90, 8, 240, 'b15'); for (let i = 0; i < 7; i++) { const y = ((((i * 38 + e * 9 - s.d) % 266) + 266) % 266) - 30; p.dot(50 + e * 51, y, 5.4, 'b15'); } }
+    const x = s.x, y = TY - s.kick * 1; p.shape([x - 5, y + 10, x + 5, y + 10, x + 15, y + 52, x - 15, y + 52], 'a15+b30+dark35'); for (const o of s.f) { p.dot(o.x, o.y, 2.6, 'paper'); p.dot(o.x, o.y - 4, 1.6, 'b30'); }
+    for (const q of s.q) { const k = SZ + q.hit * 1.2, c = q.k ? 'a' : q.v > 8 ? 'b60' : q.v > 4 ? 'b35' : q.v > 2 ? 'b15' : 'paper'; p.box(q.x, q.y - 1.8, k, k, 'b60+dark60', 4); p.box(q.x, q.y, k, k, c, 4); p.box(q.x, q.y + 5.6, k - 4, 2.4, q.k ? 'a50' : 'paper', 1.2); if (q.k) { p.star(q.x, q.y - 0.4, 7.4, 5, 'paper', 0.314); } p.num(q.x, q.y - 1, q.v > 9 ? 6.4 : q.k ? 5 : 7.6, q.v, 'dark'); }
+    { p.box(x + 1, y - 2, 15, 21, 'dark', 4); for (const e of [-1, 1]) for (const u of [-6, 4]) p.box(x + e * 6.8, y + u, 3, 6, 'dark', 1.2); } p.box(x, y - 1, 13, 20, 'a', 3.4); p.box(x, y - 5, 10, 9, 'a+dark25', 2); p.box(x, y + 3.6, 10, 4, 'dark', 1.4); p.baton(x, y - 4.8, 2.5, 0); p.box(x, y + 10.4, 19, 4, 'paper', 1.6); p.box(x, y + 9, 19, 1.6, 'a', 0.8); p.box(x, y + 13 + s.kick * 1.4, 4.4, 4.4, 'dark', 1.2); if (s.pow) p.ring(x, y, 15, 1.1, 'a', s.pow / 420); if (s.safe > 0) p.ring(x, y, 16, 1, 'paper', s.safe / 110);
+    for (let i = 0; i < 3; i++) p.dot(81 + i * 7, 172, 3, 'dark'), p.dot(81 + i * 7, 172, 2.3, i < 3 - s.miss ? 'a' : 'b50+dark30');
+  },
+});

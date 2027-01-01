@@ -6,9 +6,9 @@ const GAP = 42, r = 2.1;
 const hard = (s) => clamp((s.c.d ?? 0) + s.n / 110, 0, 1);
 function node(s) {
   const k = hard(s), p = s.o[s.o.length - 1]; s.n++;
-  const far = mix(13, 25, k), side = rnd(s) < 0.5 ? -1 : 1; let c = p.c + side * between(s, far * 0.45, far); if (c < 24 || c > 76) c = p.c - (c - p.c); c = clamp(c, 24, 76);
-  let w = mix(46, 29, k) * between(s, 0.92, 1.08), b = 0;
-  if (s.n > 8 && !p.b && rnd(s) < mix(0.14, 0.34, k) * (s.c.blk ?? 1)) { b = between(s, 4.5, 6.5); w = Math.max(w + 15, 47); c = clamp(c, 30, 70); }
+  const far = mix(9, 25, k), side = rnd(s) < 0.5 ? -1 : 1; let c = p.c + side * between(s, far * 0.45, far); if (c < 24 || c > 76) c = p.c - (c - p.c); c = clamp(c, 24, 76);
+  let w = mix(60, 29, k) * between(s, 0.92, 1.08), b = 0;
+  if (s.n > 13 && !p.b && rnd(s) < mix(0.14, 0.34, k) * (s.c.blk ?? 1)) { b = between(s, 4.5, 6.5); w = Math.max(w + 15, 47); c = clamp(c, 30, 70); }
   s.o.push({ y: p.y + GAP, c, w, b });
   const g = rnd(s); if (!b && g < 0.5) s.g.push({ y: p.y + GAP, x: c + between(s, -0.25, 0.25) * w, a: 1 });
 }
@@ -23,9 +23,9 @@ export default {
   name: { ru: 'Волна', en: 'Wave' }, how: { ru: 'Держи, чтобы лететь вправо', en: 'Hold to fly right' },
   ink: { paper: '#f4f6ef', a: '#ff5d2e', b: '#0fa3b1', dark: '#0c2d48', low: [0, 0.88, 0], high: [0, 0.3, 0] },
   pal: ['#070b2a', '#1b1470', '#0c6f9c'], acc: '#4df3ff',
-  init(s) { s.x = 50; s.v = 0; s.y = 0; s.n = 0; s.b = 0; s.nr = 0; s.cb = 0; s.o = [{ y: -GAP, c: 50, w: 56, b: 0 }, { y: 0, c: 50, w: 52, b: 0 }, { y: GAP, c: 50, w: 48, b: 0 }]; s.g = []; while (s.o.length < 9) node(s); },
+  init(s) { s.x = 50; s.v = 0; s.y = 0; s.n = 0; s.b = 0; s.nr = 0; s.cb = 0; s.o = [{ y: -GAP, c: 50, w: 64, b: 0 }, { y: 0, c: 50, w: 63, b: 0 }, { y: GAP, c: 50, w: 62, b: 0 }]; s.g = []; while (s.o.length < 9) node(s); },
   step(s, h) {
-    const k = hard(s), sp = mix(0.82, 1.2, k) * (s.c.sp ?? 1), V = sp * 0.98;
+    const k = hard(s), sp = mix(0.58, 1.2, k) * (s.c.sp ?? 1), V = sp * 0.98;
     s.v += ((h ? V : -V) - s.v) * 0.17; s.x += s.v; s.y += sp; s.sp = sp;
     while (s.o[2].y < s.y - 80) s.o.shift(); while (s.o[s.o.length - 1].y < s.y + 260) node(s);
     const [c, w] = way(s, s.y), d = w / 2 - Math.abs(s.x - c) - r; let hit = d < 0;

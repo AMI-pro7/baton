@@ -1,0 +1,29 @@
+// Подлодка: держи — ныряет, отпусти — всплывает. Собирай ракушки дорожками, обходи мины.
+const hard = (s) => Math.min(1, s.score / 90), SX = 31, LO = 46, HI = 136, GO = 0.034, lim = (v) => clamp(v * 0.985, -0.95, 0.95);
+const dive = (o, down) => { o.v = lim(o.v + (down ? -GO : GO)); o.y += o.v; if (o.y < LO) { o.y = LO; o.v = 0; } if (o.y > HI) { o.y = HI; o.v = 0; } };
+game({
+  id: 'podlodka', lvl: 2, hold: true, fam: 'dive',
+  name: { ru: 'Подлодка', en: 'Submarine' }, how: { ru: 'Держи: вниз. Отпусти: вверх', en: 'Hold to dive, let go to rise' },
+  ink: ['#eef8f6', '#ff7a3c', '#2487a8', '#10303f'], sky: ['b80', 'b34'], music: 'space', goals: [12, 26, 44, 66, 92, 122, 156, 195],
+  text: { ru: 'Держи палец, и лодка идёт вниз. Отпусти, и она всплывает. Ракушки стоят дорожками: собери дорожку целиком и получишь ещё два очка. Мины видно издалека, обходи их сверху или снизу. Три касания мины, и плавание закончено.', en: 'Hold your finger and the submarine goes down. Let go and it floats up. Shells come in trails: collect a whole trail and you get two extra points. You can see the mines from far away, go over or under them. Three hits and the trip is over.' },
+  start(s) { s.y = 104.5; s.v = 0; s.d = 0; s.n = 0; s.q = []; s.m = []; s.miss = 0; s.safe = 0; s.at = 30; s.ly = 104; s.set = 0; s.run = 0; s.w = 0; },
+  lane(s) { const k = s.set < 2 ? 4 : 5, y0 = s.ly, y1 = clamp(y0 + rand(mix(14, 30, hard(s)), mix(30, 62, hard(s))) * (y0 > 110 || y0 > 70 && rand() < 0.5 ? -1 : 1), 52, 130); s.set++; for (let i = 0; i < k; i++) { const u = i / (k - 1); s.q.push({ n: ++s.n, x: 112 + i * 13, y: mix(y0, y1, u * u * (3 - 2 * u)), g: s.set, e: i === k - 1 ? 1 : 0, k }); } s.ly = clamp(y1 + rand(-14, 14), 52, 130); if (s.set > 1) { const a = 112 + k * 13 + 16, y = rand() < 0.55 ? s.ly + rand(18, 24) * (s.ly > 96 ? -1 : 1) : s.y + rand(-5, 5); s.m.push({ n: ++s.n, x: a, y: clamp(y, 48, 137), b: 0 }); if (hard(s) > 0.4 && Math.abs(y1 - y0) < 50) s.m.push({ n: ++s.n, x: a - 46, y: mix(y0, y1, 0.5) + (y0 + y1 > 184 ? -1 : 1) * (26 + Math.abs(y1 - y0) / 2), b: 0 }); } s.at += k * 13 + mix(50, 38, hard(s)); },
+  step(s, hand) {
+    const v = mix(0.5, 1.02, hard(s)); s.w = hand.down ? 1 : 0; dive(s, hand.down); s.d += v; if (s.safe > 0) s.safe--; if (s.d > s.at) this.lane(s);
+    for (const q of s.q) { q.x -= v; if (!q.got && dist(q.x - SX - 2, (q.y - s.y) * 1.1) < 12) { q.got = 1; if (s.last !== q.g) { s.last = q.g; s.run = 0; } s.run++; s.score++; fx('note', q.x, q.y, s.run); if (s.run === q.k) { s.score += 2; fx('coin', q.x + 6, q.y + 6, 2); } } }
+    for (const q of s.m) { q.x -= v; if (!s.safe && dist((q.x - SX) * 0.8, q.y - s.y) < 11.6) { s.miss++; s.safe = 90; q.got = 1; fx('boom', q.x, q.y); if (s.miss > 2) s.dead = true; } else if (!q.near && q.x < SX && dist(0, q.y - s.y) < 17) { q.near = 1; fx('near', SX, s.y); } }
+    s.q = s.q.filter((q) => !q.got && q.x > -8); s.m = s.m.filter((q) => !q.got && q.x > -10);
+  },
+  bot(s, m) {
+    m.i = (m.i ?? 0) + 1; if (m.i % 3 !== 1) return m.h ?? false; const v = mix(0.5, 1.02, hard(s)); let best = 1e9; for (const h of [true, false]) for (const k of [3, 14, 28]) { const o = { y: s.y, v: s.v }; let c = 0; for (let i = 0; i < 90; i += 1) { const u = s.q.find((q) => q.x - v * i > SX - 6), to = u ? u.y : 92; dive(o, i < k ? h : o.y + o.v * 14 > to); if (i % 3) continue; for (const q of s.m) if (i > s.safe && dist((q.x - v * i - SX) * 0.8, q.y - o.y) < 14.5) c += 60; if (u && u.x - v * i < SX + 8) c += Math.max(0, Math.abs(u.y - o.y) - 4) * 0.5; } if (c < best) { best = c; m.h = h; } } return m.h;
+  },
+  draw(s, p) {
+    p.box(50, 180, 120, 66, 'paper'); p.box(50, 176, 120, 58, 'b10'); p.dot(18, 170, 8, 'a30'); for (const [x, y] of [[74, 178], [84, 180]]) p.dot(x, y, 7, 'paper'); p.box(79, 174, 24, 6, 'paper', 3); for (let i = -1; i < 7; i++) p.dot(i * 20 - ((s.d * 0.3) % 20), 146, 10.5, 'b40'); p.box(50, 138, 120, 14, 'b40');
+    for (let i = 0; i < 5; i++) { const x = ((((i * 47 - s.d * 0.25) % 200) + 200) % 200) - 40; p.dot(x, 26, 24 + (i % 3) * 7, 'b70'); } for (let i = 0; i < 6; i++) { const x = ((((i * 34 - s.d * 0.6) % 204) + 204) % 204) - 40; p.dot(x, 16, 18 + (i % 2) * 6, 'b+dark20'); if (i % 2) for (const e of [-1, 0, 1]) { const w = sin(p.time * 1.4 + i + e) * 2; p.line(x + e * 4, 32, x + e * 5 + w, 44 + (e ? 0 : 5), 1.8, 'a20+b80'); } } p.box(50, 0, 140, 44, 'b+dark40'); p.box(50, 21, 140, 3, 'b80+dark10');
+    for (const q of s.q) { const y = q.y + sin(p.time * 2 + q.n) * 0.7; p.shape([q.x - 1.6, y - 4, q.x - 5, y + 1, q.x - 3.2, y + 4, q.x, y + 5, q.x + 3.2, y + 4, q.x + 5, y + 1, q.x + 1.6, y - 4], 'a'); for (const e of [-2.6, 0, 2.6]) p.line(q.x, y - 3, q.x + e, y + 2.8, 0.7, 'paper'); p.box(q.x, y - 4, 4.6, 1.8, 'paper', 0.9); }
+    for (const q of s.m) { const y = q.y + sin(p.time * 1.6 + q.n) * 0.8; for (let i = 0; i < 8; i++) { const a = i * 0.7854 + 0.2; p.line(q.x, y, q.x + cos(a) * 9, y + sin(a) * 9, 2, 'dark'); } p.dot(q.x, y, 7, 'dark'); p.dot(q.x - 2, y + 2.4, 2.1, 'dark50'); p.dot(q.x + 2, y - 1, 1.5, 'a'); }
+    const y = s.y, a = s.v * 0.32, c = cos(a), d = sin(a), at = (u, w) => [SX + u * c - w * d, y + u * d + w * c], pr = Math.abs(sin(p.time * 12)) * 7 + 2; for (let i = 0; i < 3; i++) { const u = (p.time * 0.7 + i * 0.33) % 1; p.ring(SX - 17 - u * 13, y + 2 + u * 9, 1 + u * 1.4, 0.7, 'paper'); }
+    p.baton(...at(0.5, 12), 3.4, a); p.box(...at(0, 7.4), 11, 7, 'a', 2.4, a); p.box(...at(0, 9), 11, 1.6, 'a+dark20', 0.8, a); p.box(...at(-14.4, 0), 2, pr, 'dark', 1, a); p.box(...at(-11, 0), 6, 9, 'a+dark20', 2, a); p.box(...at(0, 0), 25, 13, 'a', 6.5, a); p.box(...at(0, -3.6), 20, 3.4, 'a+dark20', 1.7, a); for (const e of [-5, 1, 7]) { p.dot(...at(e, 1.6), 2.3, 'dark'); p.dot(...at(e, 1.6), 1.5, 'b10'); } if (s.safe > 0) p.ring(SX, y, 18, 1, 'paper');
+    for (let i = 0; i < 3; i++) p.dot(81 + i * 7, 164, 2.6, i < 3 - s.miss ? 'a' : 'b30');
+  },
+});

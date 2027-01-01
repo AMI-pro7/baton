@@ -1,0 +1,25 @@
+// Мостик: держи, палка растёт вверх. Отпусти, и она ляжет мостиком. Не коротко и не длинно: ровно до соседнего пня.
+const TOP = 74, EDGE = 27, hard = (s) => Math.min(1, s.score / 46), grow = (s) => mix(0.52, 0.92, hard(s));
+const post = (s, x) => { const h = hard(s), first = s.n < 4, w = first ? 24 : rand(mix(20, 10, h), mix(25, 15, h)), g = first ? 20 + s.n * 3 : rand(mix(14, 10, h), Math.min(70 - w, mix(34, 56, h))); s.p.push({ n: ++s.n, x: x + g + 0.001, w, tint: s.n % 2 }); };
+game({
+  id: 'mostik', lvl: 1, tag: 'hold', hold: true, fam: 'charge',
+  name: { ru: 'Мостик', en: 'Little Bridge' }, how: { ru: 'Держи: мост растёт. Отпусти вовремя', en: 'Hold to grow the bridge, then let go' },
+  ink: ['#f1f6ee', '#ee7b3a', '#3f8277', '#1f3238'], sky: ['b50', 'b10'], music: 'walk', goals: [5, 10, 18, 28, 38, 52, 68, 84],
+  text: { ru: 'Держи палец, и палка растёт. Отпусти, и она упадёт вперёд, как мостик. Достанет до следующего пня, и батон перейдёт. Не хватит или окажется слишком длинной: плюх, и время убавится. Кончик точно на яркой метке даёт два очка.', en: 'Hold your finger and the stick grows. Let go and it falls forward like a bridge. If it reaches the next stump, the loaf walks across. Too short or too long means a splash and lost time. Landing the tip right on the bright mark gives two points.' },
+  start(s) { s.n = 0; s.left = 1; s.p = [{ n: ++s.n, x: EDGE - 20 + 0.001, w: 20, tint: 1 }]; post(s, EDGE); s.L = 0.001; s.a = 1.5708; s.v = 0.001; s.ph = 0; s.bx = EDGE - 6; s.by = 0.001; s.t = 0; s.stick = 1; s.run = 0; s.ok = 0; },
+  step(s, hand) {
+    s.t++; const q = s.p[s.p.length - 1], g = q.x - EDGE; if (s.ph < 2) { s.left -= (1 + s.score / 24) / 1500; if (s.left <= 0) { s.left = 0; s.dead = true; return; } }
+    if (s.ph === 0) { if (hand.down && (s.on || hand.tap)) { if (!s.on) { s.on = 1; fx('jump', EDGE, TOP); } s.L += grow(s); if (s.L > 78) { s.on = 0; s.ph = 1; } } else if (s.on) { s.on = 0; if (s.L < 4) s.L = 0.001; else s.ph = 1; } return; }
+    if (s.ph === 1) { s.v += 0.006; s.a -= s.v; if (s.a <= 0) { s.a = 0.0001; s.ph = 2; s.ok = s.L >= g && s.L <= g + q.w ? 1 : 0; fx('land', EDGE + s.L, TOP); if (s.ok && Math.abs(s.L - g - q.w / 2) < 2.6) { s.ok = 2; fx('note', EDGE + s.L, TOP + 4, 5 + Math.min(7, s.run * 2)); } } return; }
+    if (s.ph === 2) { const to = s.ok ? q.x + q.w - 6 : EDGE + s.L; s.bx = Math.min(to, s.bx + 1.3); if (s.bx >= to) { if (s.ok) { const k = s.ok; s.run = k > 1 ? s.run + 1 : 0; s.score += k; s.left = Math.min(1, s.left + (k > 1 ? 0.26 : 0.18)); fx('coin', s.bx, TOP + 16, k); s.ph = 3; post(s, q.x + q.w); } else { s.ph = 4; s.v = 0.001; s.run = 0; s.left = Math.max(0.02, s.left - 0.28); fx('hit', s.bx, TOP); } } return; }
+    if (s.ph === 3) { const e = s.p[s.p.length - 2], d = Math.min(2.2, e.x + e.w - EDGE); for (const o of s.p) o.x -= d; s.bx -= d; s.stick -= d; if (e.x + e.w - EDGE < 0.02) { s.ph = 0; s.L = 0.001; s.a = 1.5708; s.v = 0.001; s.stick = 1; s.bx = EDGE - 6; s.p = s.p.slice(-3); } return; }
+    if (s.ph === 4) { s.v += 0.14; s.by -= s.v; s.a -= 0.05; if (s.by < -74) { s.ph = 0; s.by = 0.001; s.bx = EDGE - 6; s.L = 0.001; s.a = 1.5708; s.v = 0.001; } }
+  },
+  bot(s) { const q = s.p[s.p.length - 1]; return s.ph === 0 && s.L < q.x - EDGE + q.w / 2 - grow(s) * 0.5; },
+  fir(p, x, y, h, c) { for (const [b, w] of [[0, 0.34], [0.28, 0.27], [0.54, 0.2]]) p.shape([x - w * h, y + b * h, x + w * h, y + b * h, x, y + (b + 0.46) * h], c); },
+  draw(s, p) {
+    p.dot(72, 164, 11, 'paper'); for (const [x, h] of [[4, 44], [20, 54], [37, 42], [56, 50], [76, 58], [95, 46]]) this.fir(p, x, 84, h, 'b30'); p.box(50, 74, 130, 22, 'b20'); for (const [x, h] of [[-2, 50], [13, 40], [86, 42], [101, 54]]) this.fir(p, x, 62, h, 'b50+dark10'); p.box(50, 54, 130, 20, 'b30'); p.box(50, 8, 130, 76, 'b70+dark10'); for (const [x, y, w] of [[20, 38, 26], [70, 32, 34], [38, 18, 30], [84, 10, 24]]) p.box(x + sin(p.time * 0.6 + y) * 3, y, w, 1.6, 'b50', 0.8); p.box(50, 148, 84, 7.4, 'paper', 3.7); p.box(50, 148, 80, 4.6, 'dark10', 2.3); p.box(10 + 40 * s.left, 148, 80 * s.left, 4.6, s.left < 0.25 ? 'a' : 'b', 2.3);
+    s.p.forEach((q, i) => { const c = q.x + q.w / 2; p.box(c, TOP / 2 - 11, q.w, TOP + 14, 'a30+dark50', 2); p.box(c - q.w * 0.3, TOP / 2 - 11, q.w * 0.16, TOP + 8, 'a30+dark40', 1); p.box(c + q.w * 0.22, TOP / 2 - 14, q.w * 0.1, TOP, 'a30+dark60', 1); p.box(c, TOP - 4.4, q.w + 2, 3.4, 'b', 1.7); p.box(c, TOP - 1.6, q.w, 3.4, 'a20+dark10', 1.6); if (i === s.p.length - 1) p.box(c, TOP - 0.9, 5.2, 2, 'a', 1); p.box(c, 30, q.w + 5, 2, 'b40', 1); });
+    const x0 = EDGE + (s.ph === 3 ? s.stick - 1 : 0), x1 = x0 + cos(s.a) * s.L, y1 = TOP + 0.6 + sin(s.a) * s.L; if (s.L > 0.5) { p.line(x0, TOP + 0.6, x1, y1, 2.8, 'a+dark20'); p.line(x0, TOP + 1.2, x1, y1 + 0.6, 1.2, 'a60'); p.dot(x1, y1, 1.7, 'a'); } const walk = s.ph === 2 ? Math.abs(sin(s.bx * 0.4)) * 2 : 0; p.baton(s.bx, TOP + 5.4 + s.by + walk, 4.8, s.ph === 2 ? sin(s.bx * 0.4) * 0.14 : s.ph === 4 ? s.by * 0.06 : 0); if (s.ph === 4 && s.by < -44) p.ring(s.bx, 30, 4 + (-44 - s.by) * 0.3, 1.4, 'paper', 1);
+  },
+});

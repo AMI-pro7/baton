@@ -1,0 +1,26 @@
+// Гончар: горшок растёт на круге. Держи, и он сужается, отпусти, и раздаётся: повтори светлый силуэт.
+const hard = (s) => Math.min(1, s.score / 130), N = 14, LH = 5.5, BY = 52, CX = 50, tol = (s) => mix(7, 4, hard(s)), at = (s, h) => { const i = clamp(Math.floor(h), 0, N - 1), f = clamp(h - i, 0, 1); return mix(s.T[i], s.T[i + 1], f); };
+game({
+  id: 'gorshok', lvl: 2, tag: 'hold', hold: true, fam: 'shape',
+  name: { ru: 'Гончар', en: 'Potter' }, how: { ru: 'Держи: уже. Отпусти: шире. По силуэту', en: 'Hold: narrower. Let go: wider. Match it' },
+  ink: ['#fbf2e7', '#d96f45', '#6d9c93', '#3a2c33'], sky: ['b20', 'b10'], music: 'calm', goals: [12, 28, 48, 72, 100, 132, 168, 208],
+  text: { ru: 'Глина поднимается на гончарном круге. Держи палец, и стенки сходятся, отпусти, и они расходятся. Веди край по светлому силуэту: каждый верный слой даёт очко, а готовый горшок ещё несколько за точность. Ушёл от силуэта далеко, глина сомнётся, и попытка пропала.', en: 'Clay rises on the potter\'s wheel. Hold your finger and the walls draw in, let go and they spread out. Keep the edge on the pale outline: every good layer gives a point and a finished pot adds more for precision. Drift too far from the outline and the clay buckles and a try is gone.' },
+  start(s) { s.miss = 0; s.n = 0; s.vr = 0.001; this.next(s); },
+  next(s) { const h = hard(s), A = mix(3.4, 6.4, h), B = mix(1.2, 3.6, h), a = rand(6.28), b = rand(6.28), m = rand(20, 24), w = rand(0.3, 0.44); s.T = []; for (let i = 0; i <= N; i++) s.T.push(clamp(m + sin(a + i * w) * A + sin(b + i * 0.8) * B, 10.5, 33)); s.h = 0; s.r = s.T[0]; s.R = [s.r]; s.fine = 0; s.safe = 0; s.in = 44; s.out = 0; s.g = s.n % 3; s.n++; s.dent = -9; s.vr = 0.001; },
+  step(s, hand) {
+    if (s.out) { s.out++; if (s.out > 74) this.next(s); return; } if (s.in > 0) { s.in--; return; } const h = hard(s), V = mix(0.17, 0.3, h); s.vr += ((hand.down ? -V : V) - s.vr) * 0.16; s.r = clamp(s.r + s.vr, 6, 37); const was = Math.floor(s.h); s.h += 1 / mix(27, 17, h); if (s.safe > 0) s.safe--;
+    const t = at(s, s.h), d = Math.abs(s.r - t), T = tol(s); if (d > T && !s.safe) { if (s.n > 1) s.miss++; s.safe = 130; s.dent = Math.floor(s.h); fx('hit', CX, BY + s.h * LH); if (s.miss > 2) { s.dead = true; return; } } if (s.safe > 70) s.r += (t - s.r) * 0.14;
+    const k = Math.floor(s.h); if (k > was) { s.R.push(s.r); if (!s.safe) { s.score++; if (d < T * 0.4) s.fine++; fx('note', 50, 90, Math.min(13, k - 1)); } if (k >= N) { const b = 2 + Math.floor(s.fine / 3); s.score += b; s.out = 1; fx('coin', CX, BY + N * LH + 6, b); } }
+  },
+  bot(s) { return !s.out && !s.in && s.r + s.vr * 7 > at(s, s.h + 7 / mix(27, 17, hard(s))); },
+  draw(s, p) {
+    p.box(50, 140, 130, 150, 'b10'); p.box(14, 96, 40, 2.6, 'a40+b30'); p.box(86, 118, 40, 2.6, 'a40+b30'); for (const [x, y, k] of [[6, 97.4, 0], [20, 97.4, 1], [84, 119.4, 2], [96, 119.4, 0]]) { const c = ['b50', 'a40', 'b70'][k]; p.box(x, y + 6, 9.4, 12, c, 4); p.box(x, y + 12.6, 5.4, 4, c, 1); p.box(x, y + 14.8, 7.4, 1.8, c, 0.9); p.box(x, y + 7, 9.4, 1.4, 'paper'); } p.box(50, 9, 130, 72, 'b40'); p.box(50, 45.4, 130, 2.4, 'b60');
+    p.box(50, 20, 22, 44, 'dark60', 3); p.box(50, 8, 50, 12, 'dark70', 4); p.box(50, 43.6, 74, 6, 'dark80', 3); p.box(50, 47.6, 66, 5, 'dark60', 2.5); { const u = sin(p.time * 3.4) * 28; p.box(50 + u, 47.6, 6, 1.6, 'dark30', 0.8); }
+    const o = s.out > 40 ? (s.out - 40) * (s.out - 40) * 0.12 : 0, X = CX + o, lay = (r0, r1, i, f, c, g = 0) => p.shape([X - r0 - g, BY + i * LH, X + r0 + g, BY + i * LH, X + r1 + g, BY + (i + f) * LH + 0.12, X - r1 - g, BY + (i + f) * LH + 0.12], c), T = tol(s);
+    if (!s.out) { const e = s.in > 0 ? 1 - s.in / 44 : 1; for (let i = 0; i < N; i++) if (i < N * e) { lay(s.T[i], s.T[i + 1], i, 1, 'a30+dark10', 1.2); } for (let i = 0; i < N; i++) if (i < N * e) lay(s.T[i], s.T[i + 1], i, 1, 'paper'); p.box(X, BY + N * LH * e + 0.6, (at(s, N * e) + 1.2) * 2, 1.4, 'a30+dark10', 0.7); }
+    const L = s.R.length - 1, done = s.out > 14, body = done ? ['b', 'a80', 'b70'][s.g] : 'a', dk = done ? ['b+dark20', 'a80+dark20', 'b70+dark20'][s.g] : 'a+dark10', bad = s.safe > 60; for (let i = 0; i < L; i++) lay(s.R[i], s.R[i + 1], i, 1, i === s.dent || i === s.dent - 1 ? dk : body); if (!s.out && s.h > L) lay(s.R[L], s.r, L, s.h - L, bad ? dk : body);
+    for (let i = 1; i <= L; i++) if (!(done && i >= L)) p.box(X, BY + i * LH, s.R[i] * 2 - 1, 0.7, dk, 0.3); for (let i = 0; i < L; i++) { const a = s.R[i], b = s.R[i + 1]; p.shape([X - a * 0.72, BY + i * LH, X - a * 0.58, BY + i * LH, X - b * 0.58, BY + (i + 1) * LH + 0.1, X - b * 0.72, BY + (i + 1) * LH + 0.1], done ? ['b60', 'a50', 'b40'][s.g] : 'a70'); } if (done) { for (const i of [4, 5, 9]) lay(s.R[i], s.R[i + 1], i, i === 9 ? 0.5 : 1, 'paper'); p.box(X, BY + N * LH, s.R[N] * 2 + 2.4, 3, dk, 1.5); }
+    if (!s.out) { const y = BY + s.h * LH; p.box(X, y, s.r * 2, 2.2, bad ? dk : 'a80', 1.1); for (const e of [-1, 1]) { const x = X + e * (s.r + 4.4); p.box(x + e * 9, y - 5, 20, 7, 'b+dark20', 3.4, e * -0.42); p.box(x + e * 1.4, y - 0.6, 8.4, 6.4, 'paper', 3, e * -0.3); p.box(x - e * 1, y + 1, 5, 3.2, 'paper', 1.6, e * 0.4); p.box(x + e * 6.2, y - 3, 3, 8, 'b60', 1.4, e * -0.42); } }
+    for (let i = 0; i < 3; i++) p.dot(81 + i * 7, 168, 2.6, i < 3 - s.miss ? 'a' : 'dark20');
+  },
+});

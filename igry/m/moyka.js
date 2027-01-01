@@ -1,0 +1,33 @@
+// Мойка: три грязную машину пальцем, пока она не уехала.
+const hard = (s) => Math.min(1, s.score / 220), Y = 84;
+// где на машине бывает грязь: легковая, фургон, автобус
+const SPOTS = [[[-30, -4], [-18, -6], [-6, -4], [7, -6], [19, -4], [30, -5], [-24, 5], [-12, 4], [1, 5], [14, 4], [26, 4], [-14, 17], [0, 19], [13, 16]], [[-30, -6], [-17, -5], [-4, -6], [9, -5], [21, -6], [31, -4], [-29, 7], [-16, 8], [-3, 7], [10, 7], [25, 6], [-28, 21], [-15, 22], [-1, 21], [13, 20]], [[-31, -6], [-19, -5], [-7, -6], [6, -5], [18, -6], [31, -5], [-30, 8], [-18, 9], [-5, 8], [8, 9], [21, 8], [31, 10], [-29, 24], [-15, 25], [0, 24], [14, 25], [28, 23]]];
+game({
+  id: 'moyka', lvl: 1, tag: 'think', touch: 'move', fam: 'clean',
+  name: { ru: 'Мойка', en: 'Car Wash' }, how: { ru: 'Три пальцем, пока машина не уехала', en: 'Rub the car clean before it leaves' },
+  ink: ['#f6fbfa', '#f6a93a', '#55b4cc', '#3c3f49'], sky: ['b20', 'b10'], music: 'bright', goals: [20, 42, 70, 105, 145, 190, 240, 290],
+  text: { ru: 'На мойку приезжают грязные машины. Веди пальцем по пятнам, и они превращаются в пену. Отмыл всё до конца: машина блестит и даёт премию, а кто уехал грязным, тот отнимает попытку. Пятен становится больше, а времени меньше, поэтому ищи короткий путь.', en: 'Dirty cars roll into the wash. Rub the spots with your finger and they turn into foam. Clean everything and the shiny car pays a bonus, but a car that leaves dirty costs you a try. There are more and more spots and less time, so look for the shortest way.' },
+  start(s) { s.miss = 0; s.lazy = 0; s.held = 1; s.n = 0; s.hx = 50; s.hy = 48; s.on = 0; s.foam = []; this.next(s); },
+  next(s) { const h = hard(s), k = s.n === 0 ? 0 : Math.floor(rand(3)), all = SPOTS[k].map((q) => q.slice()); for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(rand(i + 1)), t = all[i]; all[i] = all[j]; all[j] = t; } const m = Math.min(all.length, Math.round(mix(5, 15, h)) + (s.n ? Math.floor(rand(3)) : 0)); s.kind = k; s.c = Math.floor(rand(3)); s.d = all.slice(0, m).map((q) => ({ n: ++s.n, x: q[0], y: q[1], hp: 1, r: rand(0.85, 1.1), a: rand(6) })); s.lazy = s.held ? 0 : 1; s.held = 0; s.all = Math.round(mix(600, 172, h) * (s.lazy ? 0.34 : 1)); s.left = s.all; s.x = -50; s.st = 0; s.shine = 0; },
+  step(s, hand) {
+    for (const f of s.foam) { f.t--; f.y += 0.12; } s.foam = s.foam.filter((f) => f.t > 0); s.on = hand.down ? 1 : 0; if (hand.down) s.held = 1; const go = hand.down ? dist(hand.x - s.hx, hand.y - s.hy) : 0; if (hand.down) { s.hx = hand.x; s.hy = hand.y; }
+    if (s.st === 0) { s.x += (50 - s.x) * 0.12; if (s.x > 49.6) { s.x = 50; s.st = 1; } return; }
+    if (s.st === 2) { s.shine++; if (s.shine > 22) s.x += Math.min(3.2, (s.shine - 22) * 0.16); if (s.x > 150) this.next(s); return; }
+    if (hand.down) for (const q of s.d) if (q.hp > 0 && dist(s.x + q.x - s.hx, Y + q.y - s.hy) < 9.5) { q.hp -= 0.05 + Math.min(go, 4) * 0.035; if (q.hp <= 0) { q.hp = 0; s.score++; fx('eat', s.x + q.x, Y + q.y); s.foam.push({ n: ++s.n, x: s.x + q.x, y: Y + q.y, t: 46 }); } }
+    if (s.d.every((q) => q.hp <= 0)) { s.score += 3; fx('coin', 50, Y + 34, 3); s.st = 2; } else if (--s.left <= 0) { s.miss++; fx('hit', 50, Y); s.st = 2; s.shine = 18; if (s.miss > 2) s.dead = true; }
+  },
+  bot(s, m) { if (s.st !== 1) return [s.hx, s.hy]; let b = null, l = 1e9; for (const q of s.d) if (q.hp > 0) { const d = dist(s.x + q.x - s.hx, Y + q.y - s.hy) - (m.n === q.n ? 6 : 0); if (d < l) { l = d; b = q; } } if (!b) return null; m.n = b.n; m.t = (m.t ?? 0) + 1; return [s.x + b.x + sin(m.t * 0.5) * 3, Y + b.y]; },
+  draw(s, p) {
+    p.box(50, 96, 120, 96, 'b20'); p.box(50, 146, 120, 6, 'b60'); p.box(50, 54, 120, 3, 'b40'); for (const x of [6, 94]) { p.box(x, 92, 12, 110, 'b60', 2); for (let i = 0; i < 5; i++) { const r = sin(p.time * 1.6 + i) * 0.5; p.box(x + (x < 50 ? 6 : -6) + r, 62 + i * 17, 9, 15, i % 2 ? 'a40' : 'a60', 4); } } p.box(50, 138, 84, 6, 'dark60', 3); for (let i = 0; i < 5; i++) { p.box(18 + i * 16, 133, 5, 5, 'dark', 1.4); }
+    p.box(50, 20, 120, 72, 'b40'); p.box(50, 55, 120, 2, 'dark20'); for (const [x, y, w] of [[24, 40, 34], [74, 34, 44], [44, 20, 30], [88, 12, 26], [12, 8, 24]]) p.box(x, y, w, 5, 'b20', 2.5);
+    const x = s.x, c = ['b80', 'paper', 'b+dark30'][s.c], lo = Y - 11; p.box(x, Y - 20, 84, 5, 'b50+dark20', 2.5); p.edge = 0.7;
+    if (s.kind === 0) { p.box(x - 1, Y + 15, 46, 22, c, 11); p.edge = 0; p.box(x - 13, Y + 14, 18, 13, 'b20', 4); p.box(x + 9, Y + 14, 20, 13, 'b20', 4); p.edge = 0.7; p.box(x, Y, 78, 22, c, 9); p.edge = 0; p.box(x - 1, Y + 7, 44, 5, c); }
+    else { const H = s.kind === 1 ? 40 : 45; p.box(x, lo + H / 2, 78, H, c, s.kind === 1 ? 9 : 6); p.edge = 0; if (s.kind === 1) { p.box(x + 27, lo + 28, 17, 14, 'b20', 4); p.box(x - 12, lo + 28, 44, 12, c === 'paper' ? 'a40' : 'paper', 3); } else for (let i = 0; i < 4; i++) p.box(x - 28 + i * 18.6, lo + 31, 15, 14, 'b20', 3); }
+    p.edge = 0; p.box(x, Y - 7.4, 74, 2.4, c === 'paper' ? 'dark20' : 'paper', 1.2); p.box(x + 37, Y - 1, 4, 6, 'paper', 2); p.box(x - 37, Y - 1, 3, 6, 'a60', 1.4); for (const e of [-23, 23]) { p.dot(x + e, Y - 11, 10, 'dark'); p.dot(x + e, Y - 11, 4.6, 'paper'); p.dot(x + e, Y - 11, 2, 'dark50'); }
+    if (s.st === 2 && s.d.every((q) => q.hp <= 0)) for (const [a, b, r] of [[-26, 10, 5], [4, 20, 6], [29, 4, 4]]) { const k = Math.min(1, s.shine / 14) * r; p.line(x + a - k, Y + b, x + a + k, Y + b, 1.2, 'paper'); p.line(x + a, Y + b - k, x + a, Y + b + k, 1.2, 'paper'); }
+    for (const q of s.d) { if (q.hp <= 0) continue; const k = q.r * (0.45 + 0.55 * q.hp), X = x + q.x, y = Y + q.y; for (let i = 0; i < 3; i++) p.dot(X + sin(q.a + i * 2.1) * 3.4 * k, y + sin(q.a + i * 2.1 + 1.57) * 2.8 * k, (4.2 - i * 0.6) * k, 'dark60+a90'); p.dot(X, y, 4 * k, 'dark60+a90'); p.dot(X - 1.4 * k, y + 1.2 * k, 1.5 * k, 'dark40+a80'); if (q.hp < 1) { p.dot(X + 3, y + 3, 2.6 * (1 - q.hp) + 1, 'paper'); p.dot(X - 3.4, y - 1, 2 * (1 - q.hp) + 1, 'paper'); } }
+    for (const f of s.foam) { const k = Math.min(1, f.t / 24); for (const [a, b, r] of [[0, 0, 4.4], [4, 2.4, 3], [-4, 1.6, 3.2], [1, 4.4, 2.6]]) { p.dot(f.x + a * (1.4 - k * 0.4), f.y + b, r * k + 0.5, 'b30'); p.dot(f.x + a * (1.4 - k * 0.4), f.y + b + 0.3, r * k, 'paper'); } }
+    const a = s.on ? 0.2 : sin(p.time * 2) * 0.12; p.box(s.hx + 1, s.hy - 2, 17, 11, 'dark40', 4, a); p.box(s.hx, s.hy, 17, 11, 'a', 4, a); p.box(s.hx, s.hy + 2.6, 16, 5, 'a50', 2.5, a); p.baton(s.hx, s.hy + 1, 2.6, a + 1.57);
+    p.box(50, 152, 84, 5, 'b30', 2.5); const L = 84 * (s.left / s.all); p.box(8 + L / 2, 152, L, 5, s.left < 130 ? 'a' : 'b+dark20', 2.5); for (let i = 0; i < 3; i++) p.dot(79 + i * 7, 168, 2.5, i < 3 - s.miss ? 'a' : 'dark20');
+  },
+});

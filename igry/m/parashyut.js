@@ -1,0 +1,26 @@
+// Парашют: веди батон против ветра, собирай звёзды и сядь на мишень.
+const hard = (s) => Math.min(1, s.score / 110), GY = 42, half = (s) => mix(19, 7.5, hard(s));
+game({
+  id: 'parashyut', lvl: 1, drag: true, fam: 'land',
+  name: { ru: 'Парашют', en: 'Parachute' }, how: { ru: 'Веди против ветра и сядь на мишень', en: 'Steer against the wind to the target' },
+  ink: ['#fff5e6', '#ef4f45', '#7f93dc', '#2b2b4f'], sky: ['a25', 'b45'], music: 'calm', goals: [8, 18, 31, 47, 66, 88, 112, 140],
+  text: { ru: 'Батон спускается на парашюте, а ветер сносит его в сторону. Веди пальцем навстречу ветру, по пути собирай звёзды и садись на мишень. Самый центр даёт три очка, край одно. Полосатый флюгер внизу показывает, куда дует. Три посадки мимо, и прыжки закончены.', en: 'The loaf comes down on a parachute while the wind pushes it sideways. Steer against the wind with your finger, pick up stars on the way and land on the target. The very centre gives three points, the edge gives one. The striped windsock shows where the wind blows. Three landings off the target end the game.' },
+  start(s) { s.n = 0; s.miss = 0; s.w = 0.01; s.ww = 0; s.tx = 50; s.px = 50; s.tv = 1; this.drop(s); },
+  drop(s) { s.n++; s.x = clamp(100 - s.tx + rand(-14, 14), 20, 80) + 0.5; s.y = 158.5; s.l = 0.01; s.down = 0; s.pop = 0; const far = rand(23, 48); s.tx = s.x > 50 ? s.x - far : s.x + far; s.tx = clamp(s.tx, 20, 80); s.x0 = s.x; s.c = []; const d = mix(4, 15, hard(s)); for (let i = 0; i < 3; i++) { const u = (i + 1) / 4; s.c.push({ n: s.n * 10 + i, x: clamp(mix(s.x, s.tx, u) + rand(-d, d), 10, 90), y: 136 - i * 24, got: 0 }); } s.ww = (rand() < 0.5 ? -1 : 1) * rand(0.05, mix(0.1, 0.95, hard(s))); s.t = 130; },
+  step(s, hand) {
+    s.w += (s.ww - s.w) * 0.03; s.px += s.w * 1.6; if (s.pop > 0) { if (--s.pop === 0) this.drop(s); return; }
+    if (--s.t <= 0) { s.t = Math.round(rand(70, 150)); const m = mix(0.1, 0.95, hard(s)); s.ww = clamp(-Math.sign(s.ww) * rand(0.03, m) * (rand() < 0.7 ? 1 : -1), -m, m); }
+    const v = mix(0.46, 1.42, hard(s)), roam = Math.max(0, hard(s) - 0.35) * 0.5; if (roam > 0) { s.tx += s.tv * roam; if (s.tx < 18 || s.tx > 82) { s.tx = clamp(s.tx, 18, 82); s.tv = -s.tv; } } s.y -= v; s.x = clamp(s.x + hand.dx * 0.8 + s.w, 7, 93); s.l += (clamp(hand.dx * 0.14 + s.w * 0.5, -0.4, 0.4) - s.l) * 0.12;
+    for (const q of s.c) if (!q.got && Math.abs(q.x - s.x) < 10 && Math.abs(q.y - s.y) < 10) { q.got = 1; s.score++; fx('note', q.x, q.y, 3 + (q.n % 10) * 2); } s.c = s.c.filter((q) => !q.got);
+    if (s.y < GY + 7) { const o = Math.abs(s.x - s.tx), h = half(s), c = o < h * 0.3 ? 3 : o < h * 0.65 ? 2 : o < h + 1 ? 1 : 0; s.y = GY + 7; s.pop = 46; s.down = c ? 1 : 2; if (c) { s.score += c; fx(c > 1 ? 'coin' : 'land', s.x, s.y, c); } else { s.miss++; fx('boom', s.x, s.y); if (s.miss > 2) s.dead = true; } }
+  },
+  bot(s) { const q = s.c.find((o) => o.y < s.y + 4), left = (s.y - GY - 7) / mix(0.46, 1.42, hard(s)), roam = Math.max(0, hard(s) - 0.35) * 0.5; let to = clamp(s.tx + (left < 30 ? s.tv * roam * left : 0), 18, 82); if (q && Math.abs(q.x - s.tx) < (q.y - GY) * 1.1) to = q.x; return clamp((to - s.x) * 0.1 / 0.8 - s.w / 0.8, -2.4, 2.4); },
+  draw(s, p) {
+    p.dot(74, 104, 17, 'a40'); p.dot(74, 104, 13, 'a25'); for (let i = 0; i < 5; i++) { const x = ((((i * 41 + s.px * (0.6 + (i % 2) * 0.5)) % 170) + 170) % 170) - 35, y = [150, 122, 96, 74, 168][i], k = [1, 1.3, 0.9, 1.1, 1.2][i]; p.box(x, y, 30 * k, 6.4 * k, i % 2 ? 'b12' : 'paper', 3.2 * k); p.dot(x - 5 * k, y + 2.6 * k, 5.8 * k, i % 2 ? 'b12' : 'paper'); p.dot(x + 5 * k, y + 1.6 * k, 4.4 * k, i % 2 ? 'b12' : 'paper'); }
+    for (const [x, r] of [[0, 40], [44, 30], [94, 42]]) p.dot(x, 24, r, 'b45+a10'); p.box(50, 6, 130, 62, 'b70+a15'); p.box(50, 36.4, 130, 2, 'b55+a10'); for (const x of [12, 30, 88]) for (const e of [-1, 0, 1]) p.line(x + e * 1.6, 26, x + e * 2.8, 30, 1, 'b+dark15');
+    const h = half(s), t = s.tx; p.box(t, 35, h * 2 + 3, 5.4, 'dark', 2.7); p.box(t, 36.6, h * 2 + 2, 5, 'paper', 2.5); p.box(t, 36.8, h * 1.3, 4, 'a50', 2); p.box(t, 37, h * 0.6, 3, 'a', 1.5); const f = t > 50 ? t - h - 9 : t + h + 9, d = clamp(s.w * 2.4, -1, 1); p.line(f, 34, f, 52, 1.3, 'dark'); let fx0 = f, fy0 = 51; for (let i = 0; i < 4; i++) { const r = 3.4, dx = d * r, dy = -(1 - Math.abs(d)) * r + sin(p.time * 4 + i) * 0.25; p.line(fx0, fy0, fx0 + dx, fy0 + dy, 4.4 - i * 0.7, i % 2 ? 'paper' : 'a'); fx0 += dx; fy0 += dy; }
+    for (const q of s.c) { p.dot(q.x, q.y, 6, 'paper'); p.star(q.x, q.y, 5.2, 5, 'a', 0.314 + sin(p.time * 2 + q.n) * 0.15); }
+    const a = -s.l, x = s.x, y = s.y, K = 1 - a * a / 2, at = (u, w) => [x + u * K - w * a, y + w * K + u * a], k = s.pop ? clamp((s.pop - 16) / 30, 0.12, 1) : 1, H = 21 * k, W = 17 + (1 - k) * 6, dome = (w) => { const o = []; for (let i = 0; i <= 10; i++) { const g = (i / 10) * 3.1416; o.push(...at(-w * sin(1.5708 - g), H + 13 * k * sin(g))); } return o; }; if (k > 0.5) for (const e of [-1, -0.36, 0.36, 1]) p.line(...at(e * W * 0.94, H), ...at(e * 2, 4), 0.6, 'dark'); p.shape(dome(W), 'a'); p.shape(dome(W * 0.62), 'paper'); p.shape(dome(W * 0.24), 'a'); p.baton(...at(0, 0), 4, a); if (s.pop && s.down === 1) for (const e of [-1, 1]) p.line(x + e * 5, y + 3, x + e * 9, y + 7, 1.4, 'dark');
+    for (let i = 0; i < 3; i++) p.dot(81 + i * 7, 172, 2.6, i < 3 - s.miss ? 'a' : 'b65');
+  },
+});

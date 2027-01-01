@@ -2,11 +2,11 @@
 import { rnd, between, clamp, mix } from '../math.js';
 import { say } from '../core.js';
 import { hsl, al, col, ink } from '../gl.js';
-const Q = 0.7071067811865476, hard = (s) => clamp((s.c.d ?? 0) + s.n / 110, 0, 1), LEAD = 10.6;
+const Q = 0.7071067811865476, hard = (s) => clamp((s.c.d ?? 0) + Math.max(0, s.n - 14) / 130, 0, 1), LEAD = 10.6;
 function bend(s) {
   const k = hard(s), p = s.o[s.o.length - 1]; s.n++; const d = -p.d, room = d > 0 ? 88 - p.x : p.x - 12;
-  let l = between(s, mix(30, 23, k), mix(54, 46, k)); l = clamp(l, 17, Math.max(room / Q, 17));
-  const w = mix(14.5, 9.4, k) * (s.c.nar ?? 1); s.o.push({ x: p.x + d * Q * l, y: p.y + Q * l, d, w, n: s.n });
+  let l = between(s, mix(42, 24, k), mix(64, 47, k)); l = clamp(l, 17, Math.max(room / Q, 17));
+  const w = mix(21, 10, k) * (s.c.nar ?? 1); s.o.push({ x: p.x + d * Q * l, y: p.y + Q * l, d, w, n: s.n });
   if (rnd(s) < 0.55) { const u = between(s, 0.35, 0.7); s.g.push({ x: p.x + d * Q * l * u, y: p.y + Q * l * u, a: 1 }); }
 }
 // На каком расстоянии от середины дороги точка и какой это отрезок
@@ -16,9 +16,9 @@ export default {
   name: { ru: 'Занос', en: 'Drift' }, how: { ru: 'Коснись на повороте', en: 'Tap at every turn' },
   ink: { paper: '#fff8e7', a: '#e4572e', b: '#f3a712', dark: '#29335c', low: [0, 0.34, 0], high: [0, 0.34, 0] },
   pal: ['#0b1030', '#3a1550', '#ff6a3d'], acc: '#ffb13d',
-  init(s) { s.n = 0; s.g = []; s.o = [{ x: 30, y: -24, d: 1, w: 15, n: 0 }, { x: 62, y: 8, d: 1, w: 15, n: 0 }]; while (s.o.length < 12) bend(s); s.x = 40; s.y = -14; s.d = 1; s.hx = Q; s.hy = Q; s.vx = Q; s.vy = Q; s.cb = 0; s.k = 0; },
+  init(s) { s.n = 0; s.g = []; s.o = [{ x: 30, y: -24, d: 1, w: 21, n: 0 }, { x: 62, y: 8, d: 1, w: 21, n: 0 }]; while (s.o.length < 12) bend(s); s.x = 40; s.y = -14; s.d = 1; s.hx = Q; s.hy = Q; s.vx = Q; s.vy = Q; s.cb = 0; s.k = 0; },
   step(s, h, d) {
-    const sp = mix(0.84, 1.24, hard(s)) * (s.c.sp ?? 1); s.sp = sp;
+    const sp = mix(0.56, 1.2, hard(s)) * (s.c.sp ?? 1); s.sp = sp;
     if (d) { s.d = -s.d; say(s, 'turn', s.x, s.y, s.d); }
     let ax = s.hx + (s.d * Q - s.hx) * 0.24, ay = s.hy + (Q * 1.0 - s.hy) * 0.24, l = Math.sqrt(ax * ax + ay * ay); s.hx = ax / l; s.hy = ay / l;
     ax = s.vx + (s.hx - s.vx) * 0.16; ay = s.vy + (s.hy - s.vy) * 0.16; l = Math.sqrt(ax * ax + ay * ay); s.vx = ax / l; s.vy = ay / l; s.x += s.vx * sp; s.y += s.vy * sp;
