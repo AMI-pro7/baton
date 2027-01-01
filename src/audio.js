@@ -20,7 +20,7 @@ class Sound {
   play(id, live) { if (this.game !== id) { this.game = id; this.step = 0; } this.live = live; if (this.c) { this.lp.frequency.setTargetAtTime(live ? 5200 + this.heat * 700 : 620, this.c.currentTime, live ? 0.35 : 0.2); this.mus.gain.setTargetAtTime(live ? 0.5 : 0.3, this.c.currentTime, 0.2); } }
   // Вызывается каждый кадр: расставляет ноты на полсекунды вперёд.
   pump() {
-    const c = this.c; if (!c || c.state !== 'running' && !this.off || !this.game) return; const g = SONG[this.game]; if (!g.bpm) return; const d = 60 / g.bpm / 4; if (this.next < c.currentTime - 0.3) this.next = c.currentTime + 0.05;
+    const c = this.c; if (!c || c.state !== 'running' && !this.off || !this.game) return; const g = SONG[this.game]; if (!g?.bpm) return; const d = 60 / g.bpm / 4; if (this.next < c.currentTime - 0.3) this.next = c.currentTime + 0.05;
     while (this.next < c.currentTime + 0.22) { const i = this.step++, t = this.next, b = i % 16, bar = Math.floor(i / 16), r = g.root + g.ch[bar % 4]; this.next += d;
       if (this.live) { if (b % 4 === 0) this.kick(t, 0.34); if (b % 4 === 2) this.noise(t, 0.05, 0.05, 7500, 'highpass', null, this.mus); if (b % 8 === 4) this.noise(t, 0.13, 0.12, 1800, 'bandpass', null, this.mus); if (this.heat > 3 && b % 2) this.noise(t, 0.025, 0.03, 9500, 'highpass', null, this.mus); }
       if ([0, 3, 6, 8, 11, 14].includes(b)) this.tone(M(r - 12), t, d * 1.7, 0.26, 'sawtooth', null, this.mus); if (b === 0) for (const n of [0, 7, 12, 16]) this.tone(M(r + n), t, d * 15, 0.045, g.w, null, this.mus, 0.12);

@@ -1,0 +1,96 @@
+# Чужая игра проверяется в первой части без единого права. Вторая часть код не запускает, только раскладывает файлы.
+name: Игра из заявки
+on:
+  issues:
+    types: [opened, labeled]
+permissions: {}
+concurrency:
+  group: igra-${{ github.event.issue.number }}-${{ github.event.action }}-${{ github.event.label.name }}
+jobs:
+  proverka:
+    if: >-
+      contains(github.event.issue.body, '/x/#') && (github.event.action == 'opened' ||
+      (github.event.label.name == 'в ленту' && github.event.sender.login == github.repository_owner))
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: site
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Робот
+        run: |
+          cp -r site/.github/robot/. .
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium-headless-shell chromium
+      - name: Проверка игры
+        env:
+          BODY: ${{ github.event.issue.body }}
+          NUM: ${{ github.event.issue.number }}
+        run: node priem.mjs . itog
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: itog
+          path: itog
+          retention-days: 7
+  otvet:
+    needs: proverka
+    if: github.event.action == 'opened'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: itog
+          path: itog
+      - run: node .github/robot/prinyat.mjs otvet itog
+      - run: gh issue comment "$NUM" --repo "$REPO" --body-file itog/otvet.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUM: ${{ github.event.issue.number }}
+          REPO: ${{ github.repository }}
+  lenta:
+    needs: proverka
+    if: github.event.action == 'labeled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    concurrency: lenta
+    permissions:
+      contents: write
+      issues: write
+      pages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: itog
+          path: itog
+      - name: В ленту
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUM: ${{ github.event.issue.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          SHA=$(gh api "repos/$REPO/issues/$NUM/comments" --paginate --jq '.[] | select(.user.login=="github-actions[bot]") | .body' | sed -n 's/^kod \([0-9a-f]\{16\}\)$/\1/p' | tail -1)
+          test -n "$SHA"
+          SHA="$SHA" node .github/robot/prinyat.mjs prinyat itog
+          mv itog "$RUNNER_TEMP/itog"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Игра из заявки $NUM"
+          git push
+          gh api -X POST "repos/$REPO/pages/builds" || true
+          gh issue comment "$NUM" --repo "$REPO" --body-file "$RUNNER_TEMP/itog/otvet.md"
+          gh issue close "$NUM" --repo "$REPO"

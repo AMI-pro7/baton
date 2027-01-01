@@ -1,6 +1,6 @@
 // Прогресс живёт в телефоне. Сервер знает только случайный номер.
 const K = 'baton.1'; const day = (t = Date.now()) => new Date(t - new Date(t).getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-const fresh = () => ({ id: Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''), who: Math.floor(Math.random() * 25600), skin: 0, own: [0], crumbs: 0, best: {}, lv: {}, fit: {}, st: { saves: 0, sum: 0, streak: 0, sent: 0, one: 0, world: 0, combo: 0, levels: 0, games: 0 }, day: '', last: '', t: null, sent: [], snd: 1, buzz: 1, seen: 0, wday: '' });
+const fresh = () => ({ id: Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''), who: Math.floor(Math.random() * 25600), skin: 0, own: [0], crumbs: 0, like: [], follow: [], recent: [], best: {}, lv: {}, fit: {}, st: { saves: 0, sum: 0, streak: 0, sent: 0, one: 0, world: 0, combo: 0, levels: 0, games: 0 }, day: '', last: '', t: null, sent: [], snd: 1, buzz: 1, seen: 0, wday: '' });
 let d; try { d = { ...fresh(), ...JSON.parse(localStorage.getItem(K) ?? '{}') }; } catch { d = fresh(); }
 export const me = d; let timer; export const keep = () => { clearTimeout(timer); timer = setTimeout(() => { try { localStorage.setItem(K, JSON.stringify(me)); } catch { /* частный режим */ } }, 60); };
 export const wipe = () => { localStorage.removeItem(K); location.replace(location.pathname); };

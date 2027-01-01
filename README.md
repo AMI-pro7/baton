@@ -1,7 +1,33 @@
 # Батон / Baton
 
-Лента игр, которые играют сами. Коснись, и дальше играешь ты. Заход можно передать другу ссылкой.
+Лента маленьких игр, которые играют сами. Коснись, и дальше играешь ты. У каждой игры есть уровни, вызов другу и рекорд.
 
-A feed of games that play themselves. Tap, and it's you. Pass your run to a friend with a link.
+A feed of tiny games that play themselves. Tap, and it's you. Every game has levels, a challenge link and a best score.
 
 **[Играть](https://ami-pro7.github.io/baton/)** · **[Play](https://ami-pro7.github.io/baton/en/)**
+
+## Сделай свою игру / Make your own game
+
+1. Открой [мастерскую](https://ami-pro7.github.io/baton/make/), опиши идею и скопируй задание для любого ИИ. Или напиши код сам: хватит тридцати строк.
+2. Вставь код. Робот сам научится играть в твою игру и покажет, где ошибка, если она есть.
+3. Отправь ссылку другу или заявку в общую ленту.
+
+Open the [workshop](https://ami-pro7.github.io/baton/en/make/), describe an idea, let any AI write the code or write thirty lines yourself. A robot learns to play your game on the spot. Then send a link to a friend or an entry to the feed.
+
+```js
+game({
+  name: { ru: 'Точка', en: 'Dot' },
+  how: { ru: 'Тапай в круге', en: 'Tap inside the ring' },
+  ink: ['#fff3d6', '#ff5a1f', '#1f6fe0', '#17171c'],
+  start(s) { s.x = 0; s.v = 1; },
+  step(s, hand) {
+    s.x += s.v; if (s.x > 100) s.dead = true;
+    if (hand.tap) { if (Math.abs(s.x - 50) < 9) { s.score++; s.x = 0; s.v += 0.08; fx('coin', 50, 90, s.score); } else s.dead = true; }
+  },
+  draw(s, p) { p.edge = 0.8; p.ring(50, 90, 11, 2, 'b'); p.baton(s.x, 90, 1, 0); },
+});
+```
+
+Чужой код выполняется в закрытой рамке без сети и без доступа к странице. Автор остаётся автором: его имя стоит в ленте, а игру он может попросить убрать в любой день.
+
+Other people's code runs in a sealed frame with no network and no access to the page. Authors keep their rights: the name is shown in the feed, and a game is taken down on request any day.

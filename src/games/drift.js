@@ -1,7 +1,7 @@
 // Занос: машина летит по ленте дороги над облаками, каждое касание — поворот с заносом.
 import { rnd, between, clamp, mix } from '../math.js';
 import { say } from '../core.js';
-import { hsl, al, col } from '../gl.js';
+import { hsl, al, col, ink } from '../gl.js';
 const Q = 0.7071067811865476, hard = (s) => clamp((s.c.d ?? 0) + s.n / 110, 0, 1), LEAD = 10.6;
 function bend(s) {
   const k = hard(s), p = s.o[s.o.length - 1]; s.n++; const d = -p.d, room = d > 0 ? 88 - p.x : p.x - 12;
@@ -14,6 +14,7 @@ function off(s, x, y) { let b = 1e9, j = 0; for (let i = 1; i < s.o.length; i++)
 export default {
   id: 'drift', lv: hard, near: 50, hold: 360,
   name: { ru: 'Занос', en: 'Drift' }, how: { ru: 'Коснись на повороте', en: 'Tap at every turn' },
+  ink: { paper: '#fff8e7', a: '#e4572e', b: '#f3a712', dark: '#29335c', low: [0, 0.9, 0], high: [0, 0.9, 0] },
   pal: ['#0b1030', '#3a1550', '#ff6a3d'], acc: '#ffb13d',
   init(s) { s.n = 0; s.g = []; s.o = [{ x: 30, y: -24, d: 1, w: 15, n: 0 }, { x: 62, y: 8, d: 1, w: 15, n: 0 }]; while (s.o.length < 12) bend(s); s.x = 40; s.y = -14; s.d = 1; s.hx = Q; s.hy = Q; s.vx = Q; s.vy = Q; s.cb = 0; s.k = 0; },
   step(s, h, d) {
@@ -36,12 +37,12 @@ export default {
   hand(s) { s.cb = 0; },
   track: (s) => [s.x - s.hx * 2.2, s.y - s.hy * 2.2], cam: (s, H) => s.y - H * 0.38,
   look(s, g, v) {
-    const T = 7, top = col('#39406b'), edge = al(col('#ffd7a0'), 0.95); let last = s.o.length - 1; while (last > 1 && s.o[last - 1].y > v.cy + g.H + 20) last--;
-    for (let i = 0; i < 9; i++) { const y = Math.floor(v.cy * 0.5 / 50) * 50 + i * 36 + v.cy * 0.5, x = 50 + Math.sin(i * 9.7 + Math.floor(v.cy * 0.5 / 50) * 3.1) * 50; g.box(x, y, 46, 7, 3.5, [1, 0.72, 0.62, 0.05]); }
-    for (let i = last; i > 0; i--) { const a = s.o[i - 1], b = s.o[i], r = b.w / 2, old = b.y < s.y - 26 ? clamp((s.y - 26 - b.y) / 30, 0, 1) : 0, dy = -old * old * 46; g.line(a.x, a.y - T + dy, b.x, b.y - T + dy, b.w + 0.4, hsl(285, 0.5, 0.14, 1 - old * 0.8)); g.line(a.x, a.y - T * 0.5 + dy, b.x, b.y - T * 0.5 + dy, b.w + 0.3, hsl(275, 0.5, 0.2, 1 - old * 0.8)); }
+    const T = 7, top = ink(0, 0, 1), edge = ink(0, 0, 0); let last = s.o.length - 1; while (last > 1 && s.o[last - 1].y > v.cy + g.H + 20) last--;
+    for (let i = 0; i < 9; i++) { const y = Math.floor(v.cy * 0.5 / 50) * 50 + i * 36 + v.cy * 0.5, x = 50 + Math.sin(i * 9.7 + Math.floor(v.cy * 0.5 / 50) * 3.1) * 50; g.box(x, y, 46, 7, 3.5, ink(0, 0.6, 0)); }
+    for (let i = last; i > 0; i--) { const a = s.o[i - 1], b = s.o[i], r = b.w / 2, old = b.y < s.y - 26 ? clamp((s.y - 26 - b.y) / 30, 0, 1) : 0, dy = -old * old * 46; g.line(a.x, a.y - T + dy, b.x, b.y - T + dy, b.w + 0.4, ink(0, 0, 1, 1 - old * 0.8)); g.line(a.x, a.y - T * 0.5 + dy, b.x, b.y - T * 0.5 + dy, b.w + 0.3, ink(1, 0, 0, 1 - old * 0.8)); }
     for (let i = last; i > 0; i--) { const a = s.o[i - 1], b = s.o[i], old = b.y < s.y - 26 ? clamp((s.y - 26 - b.y) / 30, 0, 1) : 0, dy = -old * old * 46; g.line(a.x, a.y + dy, b.x, b.y + dy, b.w, al(edge, 1 - old), 0.16 * (1 - old), 4); }
     for (let i = last; i > 0; i--) { const a = s.o[i - 1], b = s.o[i], old = b.y < s.y - 26 ? clamp((s.y - 26 - b.y) / 30, 0, 1) : 0, dy = -old * old * 46; g.line(a.x, a.y + dy, b.x, b.y + dy, b.w - 1.1, al(top, 1 - old)); }
-    for (let i = last; i > 0; i--) { const a = s.o[i - 1], b = s.o[i]; if (b.y < s.y - 30) continue; const l = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / l, uy = (b.y - a.y) / l; for (let t = 5; t < l - 3; t += 6) g.line(a.x + ux * t, a.y + uy * t, a.x + ux * (t + 2.4), a.y + uy * (t + 2.4), 0.5, [1, 1, 1, 0.22]); }
+    for (let i = last; i > 0; i--) { const a = s.o[i - 1], b = s.o[i]; if (b.y < s.y - 30) continue; const l = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / l, uy = (b.y - a.y) / l; for (let t = 5; t < l - 3; t += 6) g.line(a.x + ux * t, a.y + uy * t, a.x + ux * (t + 2.4), a.y + uy * (t + 2.4), 0.5, ink(0, 0, 0)); }
     for (const q of s.g) if (q.a) g.box(q.x, q.y + Math.sin(v.t * 4 + q.y) * 0.5, 3.8, 3.8, 0.9, col('#ffe27a'), Math.PI / 4, 0.6, 5, col('#ffb02e'));
     v.skid(g, s); const a = Math.atan2(-s.hx, s.hy), c = v.skin; const at = (f, r) => [s.x + s.hx * f + s.hy * r, s.y + s.hy * f - s.hx * r]; const [lx, ly] = at(9, 0);
     g.star(lx, ly, 8, 1, [1, 0.95, 0.7, 0.13], Math.atan2(s.hy, s.hx)); g.box(s.x, s.y - 1.1, 6.6, 11.6, 2.4, [0, 0, 0, 0.35], a); g.box(s.x, s.y, 6.3, 11.3, 2.4, c.a, a, 0.42, 7, c.b); const [wx, wy] = at(0.9, 0), [rx, ry] = at(-2.3, 0); g.box(wx, wy, 4.9, 2.5, 0.9, [0.05, 0.07, 0.16, 0.92], a); g.box(rx, ry, 4.6, 1.6, 0.6, [0.05, 0.07, 0.16, 0.85], a);

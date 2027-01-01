@@ -1,0 +1,31 @@
+# Убрать игру из ленты: вкладка Actions, «Снять игру», имя из адреса /g/имя/
+name: Снять игру
+on:
+  workflow_dispatch:
+    inputs:
+      igra:
+        description: Имя игры из адреса /g/имя/
+        required: true
+permissions: {}
+jobs:
+  snyat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: lenta
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          IGRA: ${{ inputs.igra }}
+          REPO: ${{ github.repository }}
+        run: |
+          node .github/robot/prinyat.mjs snyat "$IGRA"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Снята игра $IGRA"
+          git push
+          gh api -X POST "repos/$REPO/pages/builds" || true

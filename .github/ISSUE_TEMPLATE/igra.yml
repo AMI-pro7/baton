@@ -1,0 +1,31 @@
+name: Игра в ленту / A game for the feed
+description: Пришли ссылку из мастерской. Робот проверит игру за пару минут. Send the link from the workshop, the robot checks the game in a couple of minutes.
+title: "Игра: "
+labels: ["игра"]
+body:
+  - type: textarea
+    id: link
+    attributes:
+      label: Ссылка на игру / Game link
+      description: Кнопка «Скопировать ссылку» в мастерской. The "Copy the link" button in the workshop.
+    validations:
+      required: true
+  - type: input
+    id: by
+    attributes:
+      label: Имя автора / Author name
+      description: Так тебя увидят в ленте. Буквы и цифры, до 24 знаков. Letters and digits, up to 24.
+    validations:
+      required: true
+  - type: input
+    id: site
+    attributes:
+      label: Где ещё поиграть / Where else to play
+      description: Не обязательно. Optional.
+  - type: checkboxes
+    id: own
+    attributes:
+      label: Права / Rights
+      options:
+        - label: Игра моя. Разрешаю показывать её в Батоне и могу попросить убрать её в любой день. This game is mine, Baton may show it, and I can ask to take it down any day.
+          required: true

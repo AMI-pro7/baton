@@ -2,13 +2,13 @@
 import { rnd } from './math.js';
 export const HZ = 60, KEY = 240; // раз в KEY шагов состояние округляется: такой снимок можно передать ссылкой
 const Q = 10000;
-export function quant(v) {
+export function quant(v, top = 1) {
   if (typeof v === 'number') return Number.isInteger(v) ? v : Math.round(v * Q) / Q;
-  if (Array.isArray(v)) return v.map(quant);
-  if (v && typeof v === 'object') { const o = {}; for (const k in v) if (k !== 'e') o[k] = quant(v[k]); return o; }
+  if (Array.isArray(v)) return v.map((x) => quant(x, 0));
+  if (v && typeof v === 'object') { const o = {}; for (const k in v) if (k !== 'e' || !top) o[k] = quant(v[k], 0); return o; }
   return v;
 }
-export const copy = (v) => (Array.isArray(v) ? v.map(copy) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'e').map(([k, x]) => [k, copy(x)])) : v);
+export function copy(v, top = 1) { if (Array.isArray(v)) { const o = new Array(v.length); for (let i = 0; i < v.length; i++) { const x = v[i]; o[i] = x !== null && typeof x === 'object' ? copy(x, 0) : x; } return o; } if (v && typeof v === 'object') { const o = {}; for (const k in v) { if (top && k === 'e') continue; const x = v[k]; o[k] = x !== null && typeof x === 'object' ? copy(x, 0) : x; } return o; } return v; }
 export function start(G, seed, c = {}) {
   const s = { t: 0, r: seed | 0, dead: 0, sc: 0, h: 0, c };
   for (let i = 0; i < 3; i++) rnd(s);

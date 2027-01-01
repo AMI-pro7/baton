@@ -1,13 +1,14 @@
 // Пекарня: роняй выпечку в корзину, две одинаковые слипаются в ту, что больше. Выше черты нельзя.
 import { rnd, clamp } from '../math.js';
 import { say } from '../core.js';
-import { hsl, al, col, lerp } from '../gl.js';
+import { hsl, al, col, lerp, ink } from '../gl.js';
 export const R = [4.3, 5.8, 7.6, 9.6, 11.8, 14.2, 16.8, 19.6, 22.6, 26], L = 7, W = 93, TOP = 112, DROP = 126, WAIT = 30;
 const KIND = [['#ffe9b8', '#f2c46d'], ['#ffb3c7', '#ff6f9c'], ['#b9f2c4', '#4fcf8a'], ['#ffd1a1', '#f58b3c'], ['#c9c2ff', '#7d6bff'], ['#a7ecff', '#27b7e8'], ['#ffe27a', '#ffad1f'], ['#ff9d9d', '#ef4463'], ['#e3b78c', '#9c5a2b'], ['#fff3d6', '#e0a448']];
 const pick = (s) => Math.floor(rnd(s) * Math.min(5, 3 + s.nd / 12));
 export default {
   id: 'bakery', drag: 1, lv: (s) => clamp(s.top / TOP, 0, 1), near: 180, hold: 1500, far: 1500, each: 60, calm: 1,
   name: { ru: 'Пекарня', en: 'Bakery' }, how: { ru: 'Веди и отпусти: одинаковые слипаются', en: 'Aim and release: equal buns merge' },
+  ink: { paper: '#fff6e3', a: '#e63946', b: '#f4a300', dark: '#3a1f14', low: [0, 1, 0], high: [0, 1, 0] },
   pal: ['#3a1d4f', '#f08a5d', '#ffd9a0'], acc: '#ffcf70',
   init(s) { s.o = []; s.nd = 0; s.x = 50; s.w = 0; s.hot = 0; s.cb = 0; s.ct = 0; s.top = 0; s.a = pick(s); s.b = pick(s); s.id = 0; for (let i = 0; i < (s.c.pre ?? 0); i++) { const k = Math.floor(rnd(s) * 5); s.o.push({ x: 12 + rnd(s) * 76, y: 12 + i * 7, vx: 0, vy: 0, k, a: 30, i: ++s.id, q: 0 }); } },
   step(s, h, d, dx, u) {
@@ -36,7 +37,7 @@ export default {
   cam: () => -52,
   bun(g, x, y, r, k, q = 0, a = 1, t = 0) {
     const [c, d] = KIND[k], A = col(c, a), B = col(d, a), sh = [0, 0, 0, 0.16 * a]; const at = (f, e) => { const z = f + q; return [x + Math.cos(z) * r * e, y + Math.sin(z) * r * e]; };
-    g.dot(x, y, r, A, 0.1 * a, r * 0.5, B); const D = al(lerp(B, [0.25, 0.08, 0.1], 0.35), a), W1 = [1, 1, 1, 0.75 * a];
+    g.dot(x, y, r + 0.9, ink(0, 0, 1, a)); g.dot(x, y, r, A, 0, 0, B); const D = al(lerp(B, [0.25, 0.08, 0.1], 0.35), a), W1 = [1, 1, 1, 0.75 * a];
     if (k === 0) { const p = at(0.6, 0.4), e = at(3.4, 0.35); g.dot(...p, r * 0.16, D); g.dot(...e, r * 0.13, D); }
     if (k === 1) { g.ring(x, y, r * 0.98, r * 0.62, al(col('#ff8fb4'), a)); g.dot(x, y, r * 0.34, al(col('#5b2346'), 0.55 * a)); for (let i = 0; i < 7; i++) { const p = at(i * 0.9, 0.67); g.box(...p, r * 0.2, r * 0.07, 1, i % 2 ? [1, 1, 1, a] : col('#ffe27a', a), i * 1.7 + q); } }
     if (k === 2) { for (let i = 0; i < 6; i++) { const p = at(i * 1.047, 0.56); g.dot(...p, r * 0.3, al(lerp(A, [1, 1, 1], 0.3), 0.55 * a)); } g.dot(x, y, r * 0.3, W1); }
@@ -51,9 +52,9 @@ export default {
     g.dot(x - r * 0.34, y + r * 0.42, r * 0.2, [1, 1, 1, 0.3 * a]);
   },
   look(s, g, v) {
-    const hot = clamp(s.hot / 110, 0, 1), near = clamp((s.top - TOP + 16) / 16, 0, 1); g.box(50, 60, 90, 128, 7, [0.13, 0.05, 0.16, 0.46]); g.box(50, 60, 91.6, 129.6, 7.8, [1, 0.9, 0.75, 0.75], 0, 0.12, 6, null, 1.5);
-    for (let i = 0; i < 15; i++) g.box(10.5 + i * 5.64, TOP, 3, 0.6, 0.3, lerp([1, 1, 1, 0.3], [1, 0.25, 0.35, 1], Math.max(hot, near * (0.5 + 0.5 * Math.sin(v.t * 9)))), 0, hot * 0.5, 3);
+    const hot = clamp(s.hot / 110, 0, 1), near = clamp((s.top - TOP + 16) / 16, 0, 1); g.box(50, 60, 94, 132, 8.4, ink(0, 0, 1)); g.box(50, 60, 90, 128, 7, ink(0, 0, 0)); 
+    for (let i = 0; i < 15; i++) g.box(10.5 + i * 5.64, TOP, 3, 0.6, 0.3, Math.max(hot, near * (0.5 + 0.5 * Math.sin(v.t * 9))) > 0.4 ? ink(1, 0, 0) : ink(0, 0, 0.3));
     for (const b of s.o) { const p = b.a < 14 ? 1 + Math.sin((b.a / 14) * Math.PI) * 0.16 : 1; this.bun(g, b.x + b.vx * v.f, b.y + b.vy * v.f, R[b.k] * p, b.k, b.q, 1, v.t); }
-    if (!s.dead) { const r = R[s.a], rdy = 1 - s.w / WAIT; let y = r; for (const b of s.o) { const e = Math.abs(b.x - s.x), rr = r + R[b.k]; if (e < rr && b.a > 10) y = Math.max(y, b.y + Math.sqrt(rr * rr - e * e)); } for (let q = DROP - r - 2; q > y; q -= 4) g.dot(s.x, q, 0.45, [1, 1, 1, 0.3 * rdy]); this.bun(g, s.x, DROP + (1 - rdy) * 8, r * (0.4 + 0.6 * rdy), s.a, 0, rdy, v.t); g.box(88, DROP + 7, 15, 15, 5, [0.13, 0.05, 0.16, 0.4]); this.bun(g, 88, DROP + 7, Math.min(R[s.b], 9) * 0.62, s.b, 0, 1, v.t); }
+    if (!s.dead) { const r = R[s.a], rdy = 1 - s.w / WAIT; let y = r; for (const b of s.o) { const e = Math.abs(b.x - s.x), rr = r + R[b.k]; if (e < rr && b.a > 10) y = Math.max(y, b.y + Math.sqrt(rr * rr - e * e)); } for (let q = DROP - r - 2; q > y; q -= 4) g.dot(s.x, q, 0.6, ink(0, 0, 1)); this.bun(g, s.x, DROP + (1 - rdy) * 8, r * (0.4 + 0.6 * rdy), s.a, 0, rdy, v.t); g.box(88, DROP + 7, 15, 15, 5, ink(0, 0, 0)); this.bun(g, 88, DROP + 7, Math.min(R[s.b], 9) * 0.62, s.b, 0, 1, v.t); }
   },
 };

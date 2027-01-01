@@ -1,13 +1,14 @@
 // Стук: подо льдом кто-то стучит. Ответь тем же ритмом, и лёд станет прозрачнее.
 import { rnd, between, clamp, mix } from '../math.js';
 import { say } from '../core.js';
-import { hsl, al, col, lerp } from '../gl.js';
+import { hsl, al, col, lerp, ink } from '../gl.js';
 const hard = (s) => clamp((s.c.d ?? 0) + s.n / 26, 0, 1), WIN = (s) => mix(10, 7.5, hard(s));
 const SHAPE = [[2, 2, 2], [1, 1, 2], [2, 1, 1], [1, 1, 1, 2], [2, 2, 1, 1], [1, 2, 1, 2], [1, 1, 2, 1, 1], [2, 1, 1, 2, 1], [1, 1, 1, 1, 2], [1, 2, 2, 1, 1, 1], [1, 1, 2, 1, 1, 2], [2, 1, 1, 1, 1, 2, 1], [1, 1, 2, 1, 2, 1, 1]];
 function ask(s) { const k = hard(s), u = Math.round(mix(17, 11.5, k) / (s.c.sp ?? 1)), hi = clamp(1 + Math.floor(mix(1, SHAPE.length, k)), 2, SHAPE.length), lo = Math.floor(hi * 0.45); let j = s.n ? lo + Math.floor(rnd(s) * (hi - lo)) : 0; if (j === s.j) j = lo + (j - lo + 1) % Math.max(hi - lo, 1); s.j = j; let t = u; const o = [t]; for (const d of SHAPE[j].slice(0, -1)) { t += d * u; o.push(t); } s.o = o; s.z = o.map(() => 0); s.L = t + u * 2; s.u = u; s.ph = 0; s.p = 0; s.bad = 0; s.n++; }
 export default {
   id: 'knock', lv: hard, near: 34, hold: 560, far: 420, calm: 0,
   name: { ru: 'Стук', en: 'Knock' }, how: { ru: 'Послушай стук и повтори его', en: 'Hear the knock and repeat it' },
+  ink: { paper: '#eef4f0', a: '#f0a202', b: '#1f8a9c', dark: '#13343b', low: [0, 0.86, 0], high: [0, 0.2, 0] },
   pal: ['#06121f', '#0c3a55', '#2fb6c9'], acc: '#7be7ff',
   init(s) { s.n = 0; s.j = -1; s.l = 1; s.cb = 0; s.f = 0; ask(s); s.p = -24; },
   step(s, h, d) {
@@ -27,7 +28,7 @@ export default {
   look(s, g, v) {
     const H = g.H, lo = v.cy, hi = lo + H, R = 40, t = v.t, clr = clamp((s.f + 1) / 9, 0.12, 1), hs = (i, j = 0) => { const q = Math.sin(i * 127.1 + j * 311.7) * 43758.5; return q - Math.floor(q); };
     // лёд вокруг
-    g.quad(-5, lo, 105, lo, 105, hi, -5, hi, col('#0d3550'), col('#bfe6f5')); for (let i = 0; i < 46; i++) { const x = hs(i, 1) * 104, y = lo + hs(i, 2) * H, w = 6 + hs(i, 3) * 20, a = 0.05 + hs(i, 4) * 0.11; g.box(x, y, w, w * 0.34, 1, [1, 1, 1, a], hs(i, 5) * 3); } for (let i = 0; i < 12; i++) { const a = hs(i, 7) * 6.28, r0 = R + 3, x = 50 + Math.cos(a) * r0, y = Math.sin(a) * r0; g.line(x, y, 50 + Math.cos(a + 0.1) * (r0 + 14 + hs(i, 8) * 30), Math.sin(a + 0.1) * (r0 + 14 + hs(i, 8) * 30), 0.35, [1, 1, 1, 0.3]); }
+    g.quad(-5, lo, 105, lo, 105, hi, -5, hi, ink(0, 0.86, 0), ink(0, 0.2, 0)); for (let i = 0; i < 46; i++) { const x = hs(i, 1) * 104, y = lo + hs(i, 2) * H, w = 6 + hs(i, 3) * 20, a = 0.05 + hs(i, 4) * 0.11; g.box(x, y, w, w * 0.34, 1, [1, 1, 1, a], hs(i, 5) * 3); } for (let i = 0; i < 12; i++) { const a = hs(i, 7) * 6.28, r0 = R + 3, x = 50 + Math.cos(a) * r0, y = Math.sin(a) * r0; g.line(x, y, 50 + Math.cos(a + 0.1) * (r0 + 14 + hs(i, 8) * 30), Math.sin(a + 0.1) * (r0 + 14 + hs(i, 8) * 30), 0.35, [1, 1, 1, 0.3]); }
     // соседние окна: загораются, когда стук принят
     for (let i = 0; i < 10; i++) { const up = i < 5 ? 1 : -1, j = i % 5, x = [16, 84, 50, 27, 73][j], y = up * (R + [24, 24, 31, 50, 50][j]), r = [7, 7, 9.5, 8, 8][j], on = s.f > i, q = on ? 0.86 + Math.sin(t * 2 + i) * 0.14 : 0; g.dot(x, y, r + 2, col('#8a6234'), 0, 0, col('#5c3d1c')); g.dot(x, y, r, on ? col('#ffd58a') : col('#0d3a57'), 0.6 * q, 14, on ? col('#e8893a') : col('#072338')); if (on) { g.box(x, y - r * 0.35, r * 0.72, r * 0.8, r * 0.3, hsl(i * 67 + 200, 0.4, 0.28)); g.dot(x, y + r * 0.24, r * 0.3, col('#ffdcb8')); g.box(x, y - r * 0.02, r * 0.66, r * 0.17, 0.5, hsl(i * 67 + 10, 0.8, 0.58)); } else for (let k = 0; k < 3; k++) g.star(x + (k - 1) * r * 0.5, y + Math.sin(i * 3 + k * 2) * r * 0.4, r * 0.34, 6, [1, 1, 1, 0.22], k); g.box(x, y + r * 0.5, r * 0.9, r * 0.14, 0.4, [1, 1, 1, 0.4], 0.3); g.line(x + (x > 50 ? -1 : x < 50 ? 1 : 0) * r, y - up * r, 50 + (x - 50) * 0.55, up * (R + 9), 1.1, col('#7a5427', 0.8)); }
     // город подо льдом

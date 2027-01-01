@@ -1,13 +1,14 @@
 // Башня: этаж едет туда-сюда, коснулся — лёг. Лишнее отрезает. Точно пять раз подряд — этаж снова шире.
 import { clamp, mix, dsin } from '../math.js';
 import { say } from '../core.js';
-import { hsl, al, col, lerp } from '../gl.js';
+import { hsl, al, col, lerp, ink } from '../gl.js';
 const H = 7, FULL = 34, hard = (s) => clamp((s.c.d ?? 0) + s.sc / 70, 0, 1);
 export const slide = (s) => dsin(s.p) * 46;
 const next = (s) => { const b = s.o[s.o.length - 1]; s.ax = 1 - s.ax; s.p = (s.sc & 2 ? 1 : 0) * 3.141592653589793 - 1.5707963; s.w = b.w; s.d = b.d; s.v = mix(0.03, 0.058, hard(s)) * (s.c.sp ?? 1) * (1 + (s.sc % 7) * 0.02); };
 export default {
   id: 'tower', lv: hard, near: 34, hold: 420,
   name: { ru: 'Башня', en: 'Tower' }, how: { ru: 'Коснись, когда этаж над башней', en: 'Tap when the floor is over the tower' },
+  ink: { paper: '#fff7e6', a: '#f25c05', b: '#2a9d8f', dark: '#1f2a44', low: [0, 0.35, 0], high: [0, 0, 0] },
   pal: ['#2b1a5e', '#ff7a59', '#ffd27a'], acc: '#ffd24d',
   init(s) { const w = s.c.w ?? FULL; s.o = [{ x: 0, z: 0, w, d: w, n: 0 }]; s.ax = 0; s.cb = 0; s.cy = 0; s.p = 0; s.v = 0.03; s.w = w; s.d = w; next(s); },
   step(s, h, d) {
@@ -29,8 +30,8 @@ export default {
     const P = (x, y, z) => [50 + (x - z) * 0.86, y - (x + z) * 0.47], tint = (n) => 18 + n * 7.5;
     const cube = (x, z, w, d, y, n, a = 1, lift = 0, hot = 0) => {
       const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2, h = tint(n), y1 = y + H, A = P(x0, y1, z0), B = P(x1, y1, z0), C = P(x1, y1, z1), D = P(x0, y1, z1), c = P(x1, y, z1), b = P(x1, y, z0), e = P(x0, y, z1);
-      const t = lerp(hsl(h, 0.92, 0.66, a), [1, 1, 1, a], hot * 0.7); g.quad(...D, ...C, ...c, ...e, hsl(h, 0.8, 0.5, a), hsl(h + 14, 0.8, 0.38, a)); g.quad(...C, ...B, ...b, ...c, hsl(h, 0.75, 0.38, a), hsl(h + 14, 0.78, 0.28, a)); g.quad(...A, ...B, ...C, ...D, t);
-      for (const [p, q] of [[D, C], [C, B]]) g.line(...p, ...q, 0.45, [1, 1, 1, 0.5 * a]); };
+      const t = lerp(hsl(h, 0.92, 0.66, a), [1, 1, 1, a], hot * 0.7); const A1 = ((n % 3) + 3) % 3, l = [ink(1, 0, 0, a), ink(0, 1, 0, a), ink(0.5, 0, 0, a)][A1], r = [ink(1, 0, 0.5, a), ink(0, 1, 0.5, a), ink(1, 0, 0, a)][A1]; g.quad(...D, ...C, ...c, ...e, l); g.quad(...C, ...B, ...b, ...c, r); g.quad(...A, ...B, ...C, ...D, hot > 0.5 ? ink(1, 0, 0, a) : ink(0, 0, 0, a)); void t;
+      for (const [p, q] of [[D, C], [C, B]]) g.line(...p, ...q, 0.7, ink(0, 0, 1, a)); };
     const base = v.cy - 30, f = s.o[0]; if (f) { const y = f.n * H; if (y > base) cube(f.x, f.z, f.w, f.d, Math.min(y - H, base), f.n - 1); }
     if (s.o[0].n === 0) { const w = s.o[0].w; for (let i = 6; i > 0; i--) cube(0, 0, w, w, -i * H, -i); }
     for (const b of s.o) if (b.n * H > v.cy - 30) { const age = s.sc - b.n; cube(b.x, b.z, b.w, b.d, b.n * H, b.n, 1, 0, age === 0 ? Math.max(0, 1 - v.since * 3.5) : 0); }

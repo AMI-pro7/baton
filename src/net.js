@@ -8,4 +8,4 @@ addEventListener('pagehide', flush);
 // ---- заход внутри ссылки
 const b64 = (u) => btoa(Array.from(u, (c) => String.fromCharCode(c)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), un = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 const pipe = async (u, S) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(S)).arrayBuffer());
-export const zip = async (o) => b64(await pipe(new TextEncoder().encode(JSON.stringify(o)), new CompressionStream('deflate-raw'))); export const unzip = async (s) => { const r = await pipe(un(s), new DecompressionStream('deflate-raw')); if (r.length > 60000) throw Error('big'); return JSON.parse(new TextDecoder().decode(r)); };
+export const zip = async (o) => b64(await pipe(new TextEncoder().encode(JSON.stringify(o)), new CompressionStream('deflate-raw'))); export const unzip = async (s, max = 60000) => { const r = await pipe(un(s), new DecompressionStream('deflate-raw')); if (r.length > max) throw Error('big'); return JSON.parse(new TextDecoder().decode(r)); };

@@ -12,6 +12,7 @@ export const period = (s) => s.P;
 export default {
   id: 'beat', drag: 1, lv: (s) => clamp((s.c.d ?? 0) + s.k / 120, 0, 1), near: 42, hold: 380,
   name: { ru: 'Мелодия', en: 'Melody' }, how: { ru: 'Веди пальцем влево и вправо', en: 'Drag left and right' },
+  ink: { paper: '#f7f5ec', a: '#ff3b6b', b: '#ffd000', dark: '#161616', low: [0, 1, 0], high: [0, 1, 0] },
   pal: ['#12042e', '#5b0f6e', '#ff4f9a'], acc: '#ff5fd2',
   init(s) { s.n = 0; s.note = 4; s.o = [{ k: 0, x: 50, x0: 50, w: 30, m: 0, ph: 0, i: 4, g: 0 }]; while (s.o.length < 14) tile(s); s.k = 0; s.p = 0; s.x = 50; s.P = 34; s.cb = 0; s.vx = 0; },
   step(s, h, d, dx) {

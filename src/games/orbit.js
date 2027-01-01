@@ -1,7 +1,7 @@
 // Орбита: кружишь вокруг звезды; коснулся — сорвался по прямой, дальше ловит следующая.
 import { rnd, between, clamp, mix, dsin, dcos } from '../math.js';
 import { say } from '../core.js';
-import { hsl, al, col } from '../gl.js';
+import { hsl, al, col, ink } from '../gl.js';
 const hard = (s) => clamp((s.c.d ?? 0) + s.n / 90, 0, 1), FLY = 1.75, GO = 1.28;
 function node(s) {
   const k = hard(s), p = s.o[s.o.length - 1], R = mix(13, 8.4, k) * between(s, 0.9, 1.15); s.n++;
@@ -12,6 +12,7 @@ const limit = (s) => Math.round(mix(330, 200, hard(s)));
 export default {
   id: 'orbit', lv: hard, near: 50, hold: 420,
   name: { ru: 'Орбита', en: 'Orbit' }, how: { ru: 'Коснись, чтобы прыгнуть к звезде', en: 'Tap to jump to the next star' },
+  ink: { paper: '#f5f0da', a: '#ffb000', b: '#e5383b', dark: '#101010', low: [0, 0, 1], high: [0, 0, 1] },
   pal: ['#08051c', '#2a0e58', '#d8417a'], acc: '#ff7ac0',
   init(s) { s.n = 0; s.o = [{ x: 50, y: 20, R: 13, n: 0, mv: 0, x0: 50, ph: 0 }]; while (s.o.length < 7) node(s); s.i = 0; s.ux = 0; s.uy = -1; s.g = 1; s.a = 0; s.f = 0; s.x = 50; s.y = 7; s.vx = 0; s.vy = 0; s.cb = 0; s.b = 0; s.cy = 20; },
   step(s, h, d) {
@@ -44,11 +45,11 @@ export default {
   look(s, g, v) {
     for (let j = s.o.length - 1; j >= 0; j--) { const q = s.o[j], hue = 200 + q.n * 23, on = j === s.i && !s.f, c = hsl(hue, 0.95, 0.66), past = j < s.i;
       if (q.y - v.cy > g.H + 30) continue; const a = past ? 0.25 : 1, x = q.x;
-      g.ring(x, q.y, q.R + 0.9, 0.5, al(c, 0.5 * a), 0.18 * a, 5);
-      if (on) { const p = 1 - s.a / limit(s); g.ring(x, q.y, q.R + 3, 0.9, p < 0.35 ? col('#ff4d6d') : al(c, 0.9), 0.3, 4, Math.max(p, 0)); }
-      const z = q.R * 0.44 * (on ? 1 + Math.sin(v.t * 8) * 0.04 : 1); g.dot(x, q.y, z, hsl(hue, 1, past ? 0.3 : 0.74), 0.55 * a, q.R * 0.55, hsl(hue + 50, 1, past ? 0.2 : 0.5));
+      g.ring(x, q.y, q.R + 0.9, 0.8, past ? ink(0, 0, 0.72) : ink(0, 0, 0));
+      if (on) { const p = 1 - s.a / limit(s); g.ring(x, q.y, q.R + 3.4, 1.6, p < 0.35 ? ink(0, 1, 0) : ink(1, 0, 0), 0, 0, Math.max(p, 0)); }
+      const z = q.R * 0.44 * (on ? 1 + Math.sin(v.t * 8) * 0.04 : 1); g.dot(x, q.y, z, past ? ink(0, 0, 0.72) : q.n % 2 ? ink(1, 0, 0) : ink(0, 1, 0), 0, 0, past ? ink(0, 0, 0.72) : q.n % 2 ? ink(1, 1, 0) : ink(0, 1, 0.3));
       if (q.mv && !past) g.box(q.x0, q.y, q.mv * 2, 0.3, 0.15, al(c, 0.3)); }
-    if (!s.f) { const n = 9; for (let i = 1; i < n; i++) { const t = i * 4.2 + (v.t * 12 % 4.2); g.dot(s.x - s.uy * s.g * t, s.y + s.ux * s.g * t, 0.42, [1, 1, 1, 0.55 * (1 - i / n)]); } }
+    if (!s.f) { const n = 9; for (let i = 1; i < n; i++) { const t = i * 4.2 + (v.t * 12 % 4.2); g.dot(s.x - s.uy * s.g * t, s.y + s.ux * s.g * t, 0.6, ink(0, 0, 0)); } }
     v.trail(g, 2.2); v.hero(g, s.x, s.y, 3.1);
   },
 };
