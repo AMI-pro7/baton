@@ -26,8 +26,8 @@ jobs:
       - name: Робот
         run: |
           cp -r site/.github/robot/. .
-          npm ci --ignore-scripts
-          npx playwright install --with-deps chromium-headless-shell chromium
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci --ignore-scripts
+          google-chrome --version
       - name: Проверка игры
         env:
           BODY: ${{ github.event.issue.body }}
