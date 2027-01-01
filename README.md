@@ -4,15 +4,15 @@
 
 A feed of tiny games that play themselves. Tap, and it's you. Every game has levels, a challenge link and a best score.
 
-**[Играть](https://ami-pro7.github.io/baton/)** · **[Play](https://ami-pro7.github.io/baton/en/)**
+**[Играть](https://playbaton.app/)** · **[Play](https://playbaton.app/en/)**
 
 ## Сделай свою игру / Make your own game
 
-1. Открой [мастерскую](https://ami-pro7.github.io/baton/make/), опиши идею и скопируй задание для любого ИИ. Или напиши код сам: хватит тридцати строк.
+1. Открой [мастерскую](https://playbaton.app/make/), опиши идею и скопируй задание для любого ИИ. Или напиши код сам: хватит тридцати строк.
 2. Вставь код. Робот сам научится играть в твою игру и покажет, где ошибка, если она есть.
 3. Отправь ссылку другу или заявку в общую ленту.
 
-Open the [workshop](https://ami-pro7.github.io/baton/en/make/), describe an idea, let any AI write the code or write thirty lines yourself. A robot learns to play your game on the spot. Then send a link to a friend or an entry to the feed.
+Open the [workshop](https://playbaton.app/en/make/), describe an idea, let any AI write the code or write thirty lines yourself. A robot learns to play your game on the spot. Then send a link to a friend or an entry to the feed.
 
 ```js
 game({
@@ -28,7 +28,7 @@ game({
 });
 ```
 
-[Правила для игр](https://ami-pro7.github.io/baton/rules/): можно почти всё, отказ всегда с причиной. [Rules for games](https://ami-pro7.github.io/baton/en/rules/): almost everything goes, and a no always comes with a reason.
+[Правила для игр](https://playbaton.app/rules/): можно почти всё, отказ всегда с причиной. [Rules for games](https://playbaton.app/en/rules/): almost everything goes, and a no always comes with a reason.
 
 Чужой код выполняется в закрытой рамке без сети и без доступа к странице. Автор остаётся автором: его имя стоит в ленте, а игру он может попросить убрать в любой день.
 

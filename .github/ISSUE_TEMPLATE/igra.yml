@@ -31,4 +31,4 @@ body:
           required: true
   - type: markdown
     attributes:
-      value: "[Правила для игр](https://ami-pro7.github.io/baton/rules/) · [Rules for games](https://ami-pro7.github.io/baton/en/rules/)"
+      value: "[Правила для игр](https://playbaton.app/rules/) · [Rules for games](https://playbaton.app/en/rules/)"
