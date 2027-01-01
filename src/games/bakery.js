@@ -8,7 +8,8 @@ const pick = (s) => Math.floor(rnd(s) * Math.min(5, 3 + s.nd / 12));
 export default {
   id: 'bakery', drag: 1, lv: (s) => clamp(s.top / TOP, 0, 1), near: 180, hold: 1500, far: 1500, each: 60, calm: 1,
   name: { ru: 'Пекарня', en: 'Bakery' }, how: { ru: 'Веди и отпусти: одинаковые слипаются', en: 'Aim and release: equal buns merge' },
-  ink: { paper: '#fff6e3', a: '#e63946', b: '#f4a300', dark: '#3a1f14', low: [0, 1, 0], high: [0, 1, 0] },
+  keep: ['a'], // какая булка в руке: номер
+  ink: { paper: '#fff6e3', a: '#e63946', b: '#f4a300', dark: '#3a1f14', low: [0, 0.42, 0], high: [0, 0.42, 0] },
   pal: ['#3a1d4f', '#f08a5d', '#ffd9a0'], acc: '#ffcf70',
   init(s) { s.o = []; s.nd = 0; s.x = 50; s.w = 0; s.hot = 0; s.cb = 0; s.ct = 0; s.top = 0; s.a = pick(s); s.b = pick(s); s.id = 0; for (let i = 0; i < (s.c.pre ?? 0); i++) { const k = Math.floor(rnd(s) * 5); s.o.push({ x: 12 + rnd(s) * 76, y: 12 + i * 7, vx: 0, vy: 0, k, a: 30, i: ++s.id, q: 0 }); } },
   step(s, h, d, dx, u) {
@@ -53,7 +54,7 @@ export default {
   },
   look(s, g, v) {
     const hot = clamp(s.hot / 110, 0, 1), near = clamp((s.top - TOP + 16) / 16, 0, 1); g.box(50, 60, 94, 132, 8.4, ink(0, 0, 1)); g.box(50, 60, 90, 128, 7, ink(0, 0, 0)); 
-    for (let i = 0; i < 15; i++) g.box(10.5 + i * 5.64, TOP, 3, 0.6, 0.3, Math.max(hot, near * (0.5 + 0.5 * Math.sin(v.t * 9))) > 0.4 ? ink(1, 0, 0) : ink(0, 0, 0.3));
+    for (let i = 0; i < 15; i++) g.box(10.5 + i * 5.64, TOP, 3, 0.6, 0.3, Math.max(hot, near) > 0.4 ? ink(1, 0, 0) : ink(0, 0, 0.3));
     for (const b of s.o) { const p = b.a < 14 ? 1 + Math.sin((b.a / 14) * Math.PI) * 0.16 : 1; this.bun(g, b.x + b.vx * v.f, b.y + b.vy * v.f, R[b.k] * p, b.k, b.q, 1, v.t); }
     if (!s.dead) { const r = R[s.a], rdy = 1 - s.w / WAIT; let y = r; for (const b of s.o) { const e = Math.abs(b.x - s.x), rr = r + R[b.k]; if (e < rr && b.a > 10) y = Math.max(y, b.y + Math.sqrt(rr * rr - e * e)); } for (let q = DROP - r - 2; q > y; q -= 4) g.dot(s.x, q, 0.6, ink(0, 0, 1)); this.bun(g, s.x, DROP + (1 - rdy) * 8, r * (0.4 + 0.6 * rdy), s.a, 0, rdy, v.t); g.box(88, DROP + 7, 15, 15, 5, ink(0, 0, 0)); this.bun(g, 88, DROP + 7, Math.min(R[s.b], 9) * 0.62, s.b, 0, 1, v.t); }
   },

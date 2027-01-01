@@ -7,7 +7,14 @@ import { sound } from './audio.js'; import { spot, TALL } from './rules.js';
 export const ROBOT = { id: 'robot', form: ROB, a: '#eaf3ff', b: '#8aa9d6', t: ['#9cc3ff', '#5b7fc4'] };
 const DT = 1 / 60, still = matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 // Картинка между двумя шагами игры: замедление выходит плавным. На сам ход не влияет.
-function blend(a, b, k) { if (typeof b === 'number') return typeof a === 'number' && a !== b && Math.abs(b - a) < 9 ? a + (b - a) * k : b; if (Array.isArray(b)) { if (!Array.isArray(a) || a.length !== b.length) return b; const o = new Array(b.length); for (let i = 0; i < b.length; i++) o[i] = blend(a[i], b[i], k); return o; } if (b && typeof b === 'object') { if (!a || a.n !== b.n || a.k !== b.k && b.w !== undefined && !b.v) return b; const o = {}; for (const q in b) o[q] = INT.has(q) ? b[q] : q === 'e' ? b.e : blend(a[q], b[q], k); return o; } return b; }
+// Кадр между двумя шагами. Всё, что меняется скачком (счёт, номер, новый предмет), держим прежним до самого шага: иначе картинка прыгает вперёд и замирает.
+const KEEP = new Set(['P', 'L', 'note', 'bi', 'fe', 'gt', 'nr', 'sv', 'ct', 'nd', 'bad']); // номера и длины: между шагами дробными не бывают
+function blend(a, b, k, top = null) {
+  if (typeof b === 'number') return typeof a !== 'number' ? b : a === b || Math.abs(b - a) >= 9 ? a : a + (b - a) * k;
+  if (Array.isArray(b)) { if (!Array.isArray(a)) return b; if (a.length === b.length) return a.map((x, i) => blend(x, b[i], k)); return a.map((x) => { const y = x?.n !== undefined && b.find((z) => z?.n === x.n && z.k === x.k); return y ? blend(x, y, k) : x; }); }
+  if (b && typeof b === 'object') { if (!a || typeof a !== 'object') return b; if (!top && (a.n !== b.n || a.k !== b.k && b.w !== undefined && !b.v)) return a; const o = {}; for (const q in b) o[q] = !(q in a) || q === 'e' ? b[q] : INT.has(q) || KEEP.has(q) || top?.includes(q) ? a[q] : q === 'p' && top && typeof b.P === 'number' && b.p < a.p ? a.p + k : blend(a[q], b[q], k); return o; }
+  return a;
+}
 const INT = new Set(['k', 'n', 'r', 'h', 'sc', 'dead', 'm', 'b', 'w', 'c', 'i', 'g', 'z', 'j', 'l', 'id', 'who', 'ph', 'hit', 'ax', 'd', 'cb']);
 export class Scene {
   constructor(hooks = {}) { this.on = hooks; this.parts = []; this.v = { t: 0, f: 0, since: 9, skin: null, ripple: [], parts: [], trail: (g, w) => this.trail(g, w), hero: (g, x, y, r, a) => this.hero(g, x, y, r, a), ghost: (g, x, y) => this.ghostly(g, x, y), skid: (g, s) => this.skid(g, s) }; this.fx = { vig: 0.55, t: 0 }; }
@@ -40,7 +47,7 @@ export class Scene {
   // Ваш заход как клип: его можно отправить другу или на сервер.
   mine() { let log = this.out.slice(), base = this.base; if (log.at(-1)?.[0] !== this.n) log.push([this.n, this.h, 0, 0]); if (this.pre) { const o = this.pre; log = [...o.log, ...log.map(([t, ...z]) => [t + o.n, ...z])]; base = o.base; } return { base, log, src: this.src, pack: pack(log), clip: () => cut(this.G, base, log) }; }
   update(dt) {
-    dt = Math.min(dt, 0.05); const v = this.v, f = this.fx, k = (r) => Math.exp(-dt * r); v.t += dt; f.t = v.t; v.since += dt; f.split = (f.split ?? 0) * k(5); f.fa *= k(6.5); f.zoom = (f.zoom ?? 0) * k(5); this.shake = (this.shake ?? 0) * k(6); if (this.mode !== 'rew') f.rew *= k(7); f.sx = still ? 0 : (Math.random() - 0.5) * this.shake * 0.02; f.sy = still ? 0 : (Math.random() - 0.5) * this.shake * 0.014; if (this.ring) { this.ring.a += dt * 1.7; if (this.ring.a > 1) this.ring = null; }
+    dt = Math.min(dt, 0.05); const v = this.v, f = this.fx, k = (r) => Math.exp(-dt * r); v.t += dt; f.t = v.t; v.since += dt; f.split = (f.split ?? 0) * k(5); f.fa *= k(6.5); f.zoom = (f.zoom ?? 0) * k(5); this.shake = (this.shake ?? 0) * k(6); if (this.mode !== 'rew') f.rew *= k(7); /* толчок, а не дрожь: плавно и не больше двух точек экрана */ f.sx = still ? 0 : Math.sin(v.t * 30) * this.shake * 0.0032; f.sy = still ? 0 : Math.cos(v.t * 26) * this.shake * 0.0022; if (this.ring) { this.ring.a += dt * 1.7; if (this.ring.a > 1) this.ring = null; }
     let sp = 1;
     if (this.mode === 'auto') { const n = this.tape.n, { R, D } = this.c; if (n >= R) { sp = this.G.calm ? 0.7 : mix(0.8, 0.3, clamp((n - R) / Math.max(D - R - 6, 1), 0, 1)); } this.run(dt * sp, () => { this.prev = copy(this.s); this.tape.tick(); this.mark(); return this.tape.done && this.s.dead; }); if (this.s.dead) { this.mode = 'fell'; this.wait = 0; f.split = 1.4; this.shake = 1; this.on.fell?.(); } }
     else if (this.mode === 'demo') { if (this.wait > 0) { this.wait -= dt; if (this.wait <= 0) this.reset(); } else this.run(dt, () => { const s = this.s; this.prev = copy(s); const a = this.G.bot(s, this.bm, 0.98); step(this.G, s, a.h, a.dx ?? 0); const p = this.G.track?.(s); if (p) { this.pts.push(p[0], p[1]); if (this.pts.length > 110) this.pts.splice(0, 2); } if (s.dead || this.goal && s.sc >= this.goal) { this.wait = 0.9; if (s.dead) f.split = 1; return true; } return false; }); }
@@ -95,7 +102,7 @@ export class Scene {
     const dark = F[0][0] === 'b' && F[0][7][2] > 0.9 || F[0][0] === 'd' && F[0][4][2] > 0.9; if (dark) one(F[0], 0.4, ink(0, 0, 1)); one(F[0], 0.24, dark ? ink(0, 0, 0) : ink(0, 0, 1)); for (const f of F) one(f, 0);
   }
   draw(g, off = 0, clear = true) {
-    const G = this.G, v = this.v, move = (this.mode === 'auto' || this.mode === 'play' || this.mode === 'demo') && this.prev && !this.s.dead && this.prev.t === this.s.t - 1, s = move ? blend(this.prev, this.s, v.f) : this.s; if (move) v.f = 0; v.pts = this.pts; this.H = (g.h / g.w) * 100; v.cy = this.cam = G.cam(s, this.H); g.inks(G.ink); g.begin(v.cy, 0, G.zoom?.(this.H) ?? 1); const I = G.ink; g.sky(I.low, I.high, I.lo, I.hi); G.look(s, g, v);
+    const G = this.G, v = this.v, move = (this.mode === 'auto' || this.mode === 'play' || this.mode === 'demo') && this.prev && !this.s.dead && this.prev.t === this.s.t - 1, s = move ? blend(this.prev, this.s, v.f, G.keep ?? []) : this.s; if (move) v.f = 0; v.pts = this.pts; this.H = (g.h / g.w) * 100; v.cy = this.cam = G.cam(s, this.H); g.inks(G.ink); g.begin(v.cy, 0, G.zoom?.(this.H) ?? 1); const I = G.ink; g.sky(I.low, I.high, I.lo, I.hi); G.look(s, g, v);
     for (const p of this.parts) g.dot(p.x, p.y, p.r * p.l, al(p.c, p.l), 0.4 * p.l, 1.6); if (this.ring) { const z = this.ring; g.ring(this.heroAt?.[0] ?? z.x, this.heroAt?.[1] ?? z.y, 4 + z.a * 70, 2.4 * (1 - z.a), al(col(this.sk.a), 1 - z.a), 0.5 * (1 - z.a), 6); }
     g.fx = this.fx; g.show(off, clear);
   }

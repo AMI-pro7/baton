@@ -17,25 +17,20 @@ const TF = `#version 300 es
 precision mediump float; in vec4 k; out vec4 o; void main(){ o=vec4(k.rgb*k.a,k.a); }`;
 const QV = `#version 300 es
 layout(location=0) in vec2 q; out vec2 v; void main(){ v=q*.5+.5; gl_Position=vec4(q,0,1); }`;
-// Фон: доли красок внизу и вверху, между ними растр.
+// Фон: доли красок внизу и вверху.
 const BF = `#version 300 es
 precision highp float; in vec2 v; out vec4 o; uniform vec3 a,b; uniform vec2 u;
 void main(){ o=vec4(mix(a,b,smoothstep(u.x,u.y,v.y)),1); }`;
-// Печать: три краски ложатся на бумагу по очереди, каждая чуть мимо. Полутона — точками, как в газете. Удар сбивает совмещение, провал оставляет одну тёмную краску.
+// Краски на экран: ровные заливки и чистые края. Ни точек, ни зерна, ни дрожи: на ходу они рябят в глазах (его слово 1.01.2027).
+// Удар на миг разводит краски, провал оставляет одну тёмную.
 const PF = `#version 300 es
 precision highp float; in vec2 v; out vec4 o; uniform sampler2D T; uniform vec4 x; uniform vec4 f; uniform vec4 z; uniform vec3 P,IA,IB,IK; uniform vec2 R;
-float h1(float n){ return fract(sin(n*91.7)*4758.5); } float h(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
-float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
-float dots(float c,vec2 p,float an,float cell){ if(c<.035) return 0.; if(c>.9) return 1.; float s=sin(an),q=cos(an); vec2 g=mat2(q,-s,s,q)*p/cell; vec2 k=abs(fract(g)-.5); float d=length(k)*1.414, r=c<.5?sqrt(c*.637)*1.414:1.; float e=1.6/cell; if(c<.5) return 1.-smoothstep(r*.72-e,r*.72+e,d); vec2 m=.5-k; float d2=length(m)*1.414,r2=sqrt((1.-c)*.637)*1.414; return smoothstep(r2*.72-e,r2*.72+e,d2); }
-void main(){ vec2 p=(v-.5)*z.x+.5+z.yz; float rw=x.y; float u=R.x/390.;
- if(rw>0.){ float b=floor(p.y*46.+x.w*19.); float j=h1(b+floor(x.w*24.)); p.x+=(j-.5)*.09*rw*step(.66,j); }
- vec2 px=v*R; vec2 w=(vec2(n2(px/(7.*u)),n2(px/(7.*u)+31.))-.5)*1.5*u/R; p+=w; float m=(1.15+x.x*9.)*u;
- vec2 oa=vec2(m,m*.55)/R, ob=vec2(-m*.75,m*.8)/R;
- float a=texture(T,p+oa).r, b=texture(T,p+ob).g, k=texture(T,p).b; float g=x.z; a*=1.-g; b*=1.-g;
- float cell=4.7*u; a=dots(a,px,.26,cell); b=dots(b,px,1.31,cell); k=dots(k,px,.785,cell*.92);
- float gr=h(floor(px/max(u*.8,1.))), bl=n2(px/(38.*u)); float wear=step(gr,.022+.03*bl); a*=1.-wear; b*=1.-step(h(floor(px/max(u*.8,1.))+9.),.022+.03*bl); k*=1.-step(gr,.007+.012*bl);
- vec3 c=P*(1.-.035*n2(px/(2.2*u))); c*=mix(vec3(1),IA,a*(.94+.06*bl)); c*=mix(vec3(1),IB,b*(.94+.06*bl)); c=mix(c,c*IK,k);
- o=vec4(mix(c,f.rgb,f.a),1); }`;
+float h1(float n){ return fract(sin(n*91.7)*4758.5); }
+void main(){ vec2 p=(v-.5)*z.x+.5+z.yz; float rw=x.y, u=R.x/390.;
+ if(rw>0.){ float b=floor(p.y*18.); p.x+=(h1(b)-.5)*.014*rw; }
+ float m=x.x*1.6*u; vec2 oa=vec2(m,m*.55)/R, ob=vec2(-m*.75,m*.8)/R; float g=1.-x.z;
+ float a=texture(T,p+oa).r*g, b=texture(T,p+ob).g*g, k=texture(T,p).b;
+ vec3 c=P*mix(vec3(1),IA,a)*mix(vec3(1),IB,b); c=mix(c,c*IK,k); o=vec4(mix(c,f.rgb,f.a*.55),1); }`;
 const prog = (gl, v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw Error(gl.getProgramInfoLog(p) || 'shader'); const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0; for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i).name; u[a] = gl.getUniformLocation(p, a); } return { p, u }; };
 const N = 24, MAX = 6000, TM = 24000;
 const cache = new Map();

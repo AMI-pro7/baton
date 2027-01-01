@@ -46,12 +46,12 @@ export default {
   hand(s) { s.cb = 0; },
   track: (s) => [s.x, s.y], cam: (s, H) => s.y - H * 0.4,
   look(s, g, v) {
-    const cy = v.cy, H = g.H, hue = 190 + s.y * 0.05, e1 = ink(0, 0, 0), e2 = ink(1, 0, 0);
+    const cy = v.cy, H = g.H, hue = 190 + s.y * 0.05, e1 = ink(0, 0, 0);
     for (let i = 0; i < 7; i++) { const y = Math.floor(cy / 60) * 60 + i * 40 + 11; g.line(50 + Math.sin(y * 7.1) * 46, y - 9, 50 + Math.sin(y * 7.1) * 46, y + 9, 0.35, hsl(hue, 0.9, 0.8, 0.16)); }
     const y0 = cy - 6, n = 46, st = (H + 12) / n; let L, R;
     const c1 = ink(0, 0, 1), c2 = ink(0, 0, 1);
     for (let i = 0; i <= n; i++) { const y = y0 + i * st, [c, w] = way(s, y), l = c - w / 2, r2 = c + w / 2; if (L != null) { g.quad(-60, y - st, L, y - st, l, y, -60, y, c1); g.quad(160, y - st, R, y - st, r2, y, 160, y, c1); g.quad(L - 7, y - st, L, y - st, l, y, l - 7, y, c2); g.quad(R + 7, y - st, R, y - st, r2, y, r2 + 7, y, c2); } L = l; R = r2; }
-    L = null; for (let i = 0; i <= n; i++) { const y = y0 + i * st, [c, w] = way(s, y), l = c - w / 2, r2 = c + w / 2; if (L != null) { const q = i % 2 ? e1 : e2; g.line(L, y - st, l, y, 1, q, 0.34, 4.5); g.line(R, y - st, r2, y, 1, q, 0.34, 4.5); } L = l; R = r2; }
+    L = null; for (let i = 0; i <= n; i++) { const y = y0 + i * st, [c, w] = way(s, y), l = c - w / 2, r2 = c + w / 2; if (L != null) { g.line(L, y - st, l, y, 1, e1); g.line(R, y - st, r2, y, 1, e1); } L = l; R = r2; }
     for (const q of s.o) if (q.b) { const a = v.t * 1.4 + q.y; g.star(q.c, q.y, q.b * 1.12, 5, ink(1, 0, 0), a); g.star(q.c, q.y, q.b * 0.55, 5, ink(0, 0, 1), a); }
     for (const q of s.g) if (q.a) { const z = 1 + Math.sin(v.t * 5 + q.y) * 0.12; g.box(q.x, q.y, 4.2 * z, 4.2 * z, 0.9, col('#ffe27a'), Math.PI / 4 + Math.sin(v.t * 2) * 0.2, 0.6, 5, col('#ffb02e')); }
     v.trail(g, 2.6); v.hero(g, s.x + s.v * v.f, s.y + s.sp * v.f, r * 1.5);

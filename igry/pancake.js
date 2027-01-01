@@ -3,7 +3,7 @@ game({
   name: { ru: 'Блин', en: 'Pancake' },
   how: { ru: 'Лови, когда блин лежит ровно', en: 'Tap when the pancake is flat' },
   ink: ['#fbf3df', '#ffb01f', '#e8402a', '#231611'],
-  sky: ['b', 'b'],
+  sky: ['a40', 'a40'],
   music: 'kitchen',
 
   start(s) { s.y = 62; s.v = 2.1; s.turn = 0; s.spin = 0.052; s.pan = 0; s.stack = 0; s.near = 0; },
@@ -31,7 +31,7 @@ game({
 
   draw(s, p) {
     // плитка на стене | wall tiles
-    for (let y = 0; y < 14; y++) for (let x = 0; x < 6; x++) p.box(x * 20 + (y % 2) * 10 - 5, y * 15 - 6, 18.6, 13.6, (x * 7 + y * 3) % 5 ? 'paper' : 'a', 1);
+    for (let y = 0; y < 14; y++) for (let x = 0; x < 6; x++) p.box(x * 20 + (y % 2) * 10 - 5, y * 15 - 6, 18.6, 13.6, (x * 7 + y * 3) % 5 ? 'a20' : 'a30', 1);
     // стопка готовых | the finished stack
     p.edge = 0.7;
     for (let i = 0; i < Math.min(s.stack, 16); i++) p.box(84, 24 + i * 3.4, 23, 3.2, i % 2 ? 'a' : 'a+b30', 1.6);

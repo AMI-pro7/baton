@@ -3,7 +3,7 @@ game({
   name: { ru: 'Поднос', en: 'Tray' },
   how: { ru: 'Веди пальцем и лови посуду', en: 'Drag to catch the dishes' },
   ink: ['#fff6e6', '#ff4f6d', '#16a3a3', '#1d1a2e'],
-  sky: ['b', 'b50'],
+  sky: ['b60', 'b40'],
   drag: true,
   music: 'dance',
 
@@ -31,8 +31,8 @@ game({
   },
 
   draw(s, p) {
-    for (let i = 0; i < 6; i++) p.box(i * 20, 120, 9, 200, 'b');
-    p.box(50, 6, 120, 44, 'dark'); for (let i = 0; i < 11; i++) p.box(i * 10, 26, 5, 5, 'paper');
+    for (let i = 0; i < 2; i++) p.box(26 + i * 48, 112, 34, 64, 'b20', 3);
+    p.box(50, 6, 120, 44, 'dark'); p.box(50, 27, 120, 3, 'b');
     const dish = (x, y, k, a) => {
       p.edge = 0.8;
       if (k === 0) { p.box(x, y, 17, 4.6, 'paper', 2.3, a); p.edge = 0; p.box(x, y, 12, 1.2, 'a', 0.6, a); }

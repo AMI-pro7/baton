@@ -42,7 +42,7 @@ const ON = {
   size(m) { sz = m.sz; }, run(m) { run = !!m.on; },
   take(m) { if (!S) return; const q = m.from; if (q === 'self') { const k = mine?.clip(); if (k) { const r = replay(G, k.s, unpack(k.i), k.R), from = S.from, at = k.at + k.R, log = mine.log.filter((e) => e[0] <= at), base = mine.base; S.take(m.skin, r.s); S.pre = { base, log, n: at }; S.from = from; } else S.take(m.skin); } else if (q === 'again') { const p = S.pre; S.take(m.skin, S.base); S.pre = p; } else S.take(m.skin); look(); },
   fresh(m) { level = m.level ?? level; stage(null, m.skin); S.take(m.skin, S.at); look(); }, halt() { if (S?.mode === 'play') { S.mode = 'end'; S.v.since = 0; S.on.end(S.s.sc - S.from); } },
-  async shot() { if (!S || !cv) return; S.draw(pen); const b = await createImageBitmap(cv); port.postMessage({ t: 'shot', b }, [b]); },
+  async shot() { if (!S || !cv) return; const g = S.fx.gray; S.fx.gray = 0; S.draw(pen); S.fx.gray = g; const b = await createImageBitmap(cv); port.postMessage({ t: 'shot', b }, [b]); },
   press(m) { S?.press(m.x, m.y); }, point(m) { S?.point(m.x, m.y); }, release() { S?.release(); }, move(m) { S?.move(m.d); }, stop() { if (S?.mode === 'play') S.s.dead = 1; },
   clip() { const k = mine?.clip(); if (k) { k.s = quant(k.s); delete k.ok; delete k.at; } post({ t: 'clip', clip: k ?? null }); },
   burst(m) { S?.burst(50, S.cam + S.H * 0.55, 40, '#ffd24d', 2.2); void m; }, ping() { post({ t: 'pong' }); },

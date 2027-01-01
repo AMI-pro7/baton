@@ -14,7 +14,7 @@ function off(s, x, y) { let b = 1e9, j = 0; for (let i = 1; i < s.o.length; i++)
 export default {
   id: 'drift', lv: hard, near: 50, hold: 360,
   name: { ru: 'Занос', en: 'Drift' }, how: { ru: 'Коснись на повороте', en: 'Tap at every turn' },
-  ink: { paper: '#fff8e7', a: '#e4572e', b: '#f3a712', dark: '#29335c', low: [0, 0.9, 0], high: [0, 0.9, 0] },
+  ink: { paper: '#fff8e7', a: '#e4572e', b: '#f3a712', dark: '#29335c', low: [0, 0.34, 0], high: [0, 0.34, 0] },
   pal: ['#0b1030', '#3a1550', '#ff6a3d'], acc: '#ffb13d',
   init(s) { s.n = 0; s.g = []; s.o = [{ x: 30, y: -24, d: 1, w: 15, n: 0 }, { x: 62, y: 8, d: 1, w: 15, n: 0 }]; while (s.o.length < 12) bend(s); s.x = 40; s.y = -14; s.d = 1; s.hx = Q; s.hy = Q; s.vx = Q; s.vy = Q; s.cb = 0; s.k = 0; },
   step(s, h, d) {

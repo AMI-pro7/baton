@@ -8,7 +8,7 @@
 <meta name="description" content="Двигай ряды, собери картинку | Slide the rows, fix the picture">
 <meta name="baton-levels" content="8">
 <meta name="baton-ink" content="#fff3d6 #ff5a1f #1f6fe0 #17171c">
-<style>html,body{margin:0;height:100%;background:#1f6fe0;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}canvas{display:block;width:100%;height:100%}</style>
+<style>html,body{margin:0;height:100%;background:#cfdcf0;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}canvas{display:block;width:100%;height:100%}</style>
 </head>
 <body><canvas id="c"></canvas>
 <script>
@@ -35,8 +35,8 @@ const box = () => { const s = Math.min(W * 0.84, H * 0.5); return [(W - s) / 2, 
 function tile(v, px, py, s) { const t = 300 / N; x.drawImage(img[pic].k, (v % N) * t, Math.floor(v / N) * t, t, t, px, py, s, s); }
 function frame(t) { requestAnimationFrame(frame); const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t; if (paused) return; const [X, Y0, S] = box(), s = S / N, g = Math.max(2, s * 0.045);
   if (on && level == null) { time -= dt; if (time <= 0) { on = false; globalThis.baton?.finish({ score, outcome: 'lose' }); } }
-  x.fillStyle = B; x.fillRect(0, 0, W, H); x.fillStyle = '#1a5fc4'; for (let i = -1; i < W / 26 + 1; i++) for (let j = 0; j < H / 26 + 1; j++) { x.beginPath(); x.arc(i * 26 + (j % 2) * 13, j * 26, 3.4, 0, 7); x.fill(); }
-  x.fillStyle = D; x.fillRect(X - 12 + 9, Y0 - 12 + 9, S + 24, S + 24); x.fillStyle = D; x.fillRect(X - 12, Y0 - 12, S + 24, S + 24); x.save(); x.beginPath(); x.rect(X, Y0, S, S); x.clip();
+  x.fillStyle = '#cfdcf0'; x.fillRect(0, 0, W, H); 
+  x.fillStyle = D; x.beginPath(); x.roundRect(X - 12, Y0 - 12, S + 24, S + 24, 18); x.fill(); x.save(); x.beginPath(); x.rect(X, Y0, S, S); x.clip();
   if (anim) { anim.k = Math.min(1, anim.k + dt * 8); if (anim.k >= 1) { const q = anim; anim = null; if (q.d) { move(q.row, q.i, q.d); if (level != null) left--; if (done()) solved(); else if (level != null && left <= 0) { on = false; setTimeout(() => globalThis.baton?.finish({ score: 0, outcome: 'lose' }), 450); } } } }
   const sh = anim ? anim.from + (anim.to - anim.from) * (1 - (1 - anim.k) ** 3) : drag?.v ?? 0, m = anim ?? drag;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const v = a[j * N + i], mine = m && m.i != null && (m.row ? j === m.i : i === m.i), ox = mine && m.row ? sh : 0, oy = mine && !m.row ? sh : 0; for (const k of mine ? [-1, 0, 1] : [0]) tile(v, X + i * s + ox * s + (m?.row ? k * S : 0) + g / 2, Y0 + j * s + oy * s + (m && !m.row ? k * S : 0) + g / 2, s - g); }

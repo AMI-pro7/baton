@@ -12,7 +12,7 @@ export const period = (s) => s.P;
 export default {
   id: 'beat', drag: 1, lv: (s) => clamp((s.c.d ?? 0) + s.k / 120, 0, 1), near: 42, hold: 380,
   name: { ru: 'Мелодия', en: 'Melody' }, how: { ru: 'Веди пальцем влево и вправо', en: 'Drag left and right' },
-  ink: { paper: '#f7f5ec', a: '#ff3b6b', b: '#ffd000', dark: '#161616', low: [0, 1, 0], high: [0, 1, 0] },
+  ink: { paper: '#f7f5ec', a: '#ff3b6b', b: '#ffd000', dark: '#161616', low: [0, 0.5, 0], high: [0, 0.5, 0] },
   pal: ['#12042e', '#5b0f6e', '#ff4f9a'], acc: '#ff5fd2',
   init(s) { s.n = 0; s.note = 4; s.o = [{ k: 0, x: 50, x0: 50, w: 30, m: 0, ph: 0, i: 4, g: 0 }]; while (s.o.length < 14) tile(s); s.k = 0; s.p = 0; s.x = 50; s.P = 34; s.cb = 0; s.vx = 0; },
   step(s, h, d, dx) {
@@ -30,10 +30,10 @@ export default {
   cam: () => 0, grid: 1,
   look(s, g, v) {
     const H = g.H, hz = H * 0.7, by = H * 0.3, u = (s.p + v.f) / s.P, z = s.k + u, hue = 290 + s.k * 1.6, pr = (x, d) => { const q = 1 / (1 + Math.max(d, -0.62) * 0.34); return [50 + (x - 50) * q, hz - (hz - by) * q, q]; };
-    const pulse = Math.max(0, 1 - u * 2.2), sun = hsl(330 + Math.sin(s.k * 0.05) * 40, 1, 0.62);
-    g.dot(50, hz + 9, 27 + pulse * 1.6, hsl(45, 1, 0.66), 0.32 + pulse * 0.2, 20, sun); for (let i = 0; i < 6; i++) { const y = hz + 1.5 + i * 3.9, w = 2 * Math.sqrt(Math.max(0, 29 * 29 - (y - hz - 9) ** 2)); g.box(50, y, w, 1.9 - i * 0.27, 0.1, hsl(hue + 6, 0.85, 0.2)); }
+    const pulse = Math.max(0, 1 - u * 2.2);
+    g.dot(50, hz + 9, 27 + pulse * 1.6, hsl(45, 1, 0.66));
     g.quad(-20, hz, 120, hz, 120, -10, -20, -10, hsl(hue, 0.75, 0.2), hsl(hue + 20, 0.8, 0.06)); const gl = hsl(hue + 40, 1, 0.66);
-    for (let i = -7; i <= 7; i++) { const a = pr(50 + i * 17, 30), b = pr(50 + i * 17, -0.6); g.line(a[0], a[1], b[0], b[1], 0.28, al(gl, 0.24)); } for (let i = 0; i < 16; i++) { const d = i - (z % 1), a = pr(50, d); if (d > -0.6) g.line(-10, a[1], 110, a[1], 0.15 + a[2] * 0.25, al(gl, 0.28 * Math.min(1, a[2] * 1.4))); }
+    for (let i = -3; i <= 3; i += 2) { const a = pr(50 + i * 17, 30), b = pr(50 + i * 17, -0.6); g.line(a[0], a[1], b[0], b[1], 0.35, al(gl, 0.16)); }
     for (let i = s.o.length - 1; i >= 0; i--) { const q = s.o[i], d = q.k - z; if (d < -1.4 || d > 13) continue; const dz = 0.36, f = pr(q.x - q.w / 2, d + dz), F = pr(q.x + q.w / 2, d + dz), n = pr(q.x - q.w / 2, d - dz), N = pr(q.x + q.w / 2, d - dz), hit = q.hit ? clamp(1 - (s.t - q.hit) / 26, 0, 1) : 0, dn = q.hit ? (1 - hit) * 9 * n[2] : 0, a = clamp((13 - d) / 5, 0, 1) * (q.hit ? 0.35 + hit * 0.65 : 1), c = lerp(hsl(hue + 30 + q.i * 13, 1, 0.6), [1, 1, 1], hit * 0.8), t = 2.6 * n[2];
       g.quad(n[0], n[1] - dn, N[0], N[1] - dn, N[0], N[1] - t - dn, n[0], n[1] - t - dn, al(lerp(c, [0, 0, 0], 0.5), a), al(lerp(c, [0, 0, 0], 0.72), a)); g.quad(f[0], f[1] - dn, F[0], F[1] - dn, N[0], N[1] - dn, n[0], n[1] - dn, al(lerp(c, [0.1, 0, 0.2], 0.35), a), al(c, a));
       g.line(n[0], n[1] - dn, N[0], N[1] - dn, 0.9 * n[2], al([1, 1, 1], 0.85 * a), 0.45 * a, 5 * n[2]); const m = pr(q.x, d); g.box(m[0], m[1] - dn, q.w * 0.3 * m[2], 1 * m[2], 0.5, al([1, 1, 1], 0.5 * a)); if (q.g) { const y = m[1] + 7 * m[2]; g.box(m[0], y, 4.4 * m[2], 4.4 * m[2], 0.8 * m[2], col('#ffe27a', a), Math.PI / 4, 0.6 * a, 5 * m[2], col('#ffb02e', a)); } }

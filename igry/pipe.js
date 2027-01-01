@@ -17,7 +17,7 @@ game({
   name: { ru: 'Труба', en: 'Mind the Pipe' },
   how: { ru: 'Тапай по трубам, веди воду вверх', en: 'Tap the pipes, lead the water up' },
   ink: ['#f7f0dd', '#ffc21a', '#1b6fd8', '#14213d'],
-  sky: ['a', 'a'],
+  sky: ['b20', 'b20'],
   touch: true,
   music: 'night',
   sight: 130,
@@ -54,8 +54,8 @@ game({
   draw(s, p) {
     s.rows.forEach((row, i) => row.forEach((t, c) => {
       const x = X(c), y = Y(i + s.low), e = ends(t), k = t.turn * 1.2, R = W / 2 - 0.4;
-      p.box(x, y, W - 1.6, W - 1.6, 'paper', 2);
-      for (const d of e) p.line(x, y, x + DX[d] * R, y + DY[d] * R, 8.6 - k, 'dark');
+      p.box(x, y, W - 1.6, W - 1.6, 'b10', 2);
+      for (const d of e) p.line(x, y, x + DX[d] * R, y + DY[d] * R, 8.6 - k, t.full ? 'dark' : 'b50');
       for (const d of e) p.line(x, y, x + DX[d] * R, y + DY[d] * R, 5 - k, t.full ? 'b' : 'paper');
       if (!t.full) return;
       if (s.c === c && s.r === i + s.low) {
