@@ -1,0 +1,11 @@
+// Связь с сервером. Если его нет, игра работает без мирового батона, а ссылка другу несёт весь заход в себе.
+import { me } from './store.js';
+const API = document.querySelector('meta[name=api]')?.content ?? ''; export let online = null; export const local = !API;
+async function call(p, body, ms = 7000) { if (!API) throw Error('off'); const a = new AbortController(), t = setTimeout(() => a.abort(), ms); try { const r = await fetch(API + p, { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body), headers: body ? { 'content-type': 'text/plain' } : {}, signal: a.signal }); if (!r.ok) throw Error(String(r.status)); online = true; return await r.json(); } catch (e) { if (!/^\d+$/.test(e.message)) online = false; throw e; } finally { clearTimeout(t); } }
+export const world = () => call('/world'); export const carry = (o) => call('/carry', { ...o, p: me.id, who: me.who }, 12000); export const drop = (o) => call('/drop', { ...o, p: me.id, who: me.who }, 12000); export const get = (id) => call('/b/' + encodeURIComponent(id)); export const fresh = () => call('/fresh'); export const mine = () => call('/mine?p=' + me.id);
+const q = {}; let t; export function count(k) { if (!API) return; q[k] = (q[k] ?? 0) + 1; clearTimeout(t); t = setTimeout(flush, 4000); } export function flush() { const n = Object.keys(q); if (!n.length) return; const b = JSON.stringify({ p: me.id, e: { ...q } }); for (const k of n) delete q[k]; try { navigator.sendBeacon?.(API + '/count', b); } catch { /* не важно */ } }
+addEventListener('pagehide', flush);
+// ---- заход внутри ссылки
+const b64 = (u) => btoa(Array.from(u, (c) => String.fromCharCode(c)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), un = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+const pipe = async (u, S) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(S)).arrayBuffer());
+export const zip = async (o) => b64(await pipe(new TextEncoder().encode(JSON.stringify(o)), new CompressionStream('deflate-raw'))); export const unzip = async (s) => { const r = await pipe(un(s), new DecompressionStream('deflate-raw')); if (r.length > 60000) throw Error('big'); return JSON.parse(new TextDecoder().decode(r)); };
