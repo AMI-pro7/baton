@@ -29,3 +29,6 @@ body:
       options:
         - label: Игра моя. Разрешаю показывать её в Батоне и могу попросить убрать её в любой день. This game is mine, Baton may show it, and I can ask to take it down any day.
           required: true
+  - type: markdown
+    attributes:
+      value: "[Правила для игр](https://ami-pro7.github.io/baton/rules/) · [Rules for games](https://ami-pro7.github.io/baton/en/rules/)"

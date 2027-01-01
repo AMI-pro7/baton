@@ -28,6 +28,8 @@ game({
 });
 ```
 
+[Правила для игр](https://ami-pro7.github.io/baton/rules/): можно почти всё, отказ всегда с причиной. [Rules for games](https://ami-pro7.github.io/baton/en/rules/): almost everything goes, and a no always comes with a reason.
+
 Чужой код выполняется в закрытой рамке без сети и без доступа к странице. Автор остаётся автором: его имя стоит в ленте, а игру он может попросить убрать в любой день.
 
 Other people's code runs in a sealed frame with no network and no access to the page. Authors keep their rights: the name is shown in the feed, and a game is taken down on request any day.

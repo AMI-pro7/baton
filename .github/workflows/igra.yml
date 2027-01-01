@@ -2,14 +2,14 @@
 name: Игра из заявки
 on:
   issues:
-    types: [opened, labeled]
+    types: [opened, edited, labeled]
 permissions: {}
 concurrency:
   group: igra-${{ github.event.issue.number }}-${{ github.event.action }}-${{ github.event.label.name }}
 jobs:
   proverka:
     if: >-
-      contains(github.event.issue.body, '/x/#') && (github.event.action == 'opened' ||
+      contains(github.event.issue.body, '/x/#') && (github.event.action == 'opened' || (github.event.action == 'edited' && github.event.changes.body) ||
       (github.event.label.name == 'в ленту' && github.event.sender.login == github.repository_owner))
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -40,7 +40,7 @@ jobs:
           retention-days: 7
   otvet:
     needs: proverka
-    if: github.event.action == 'opened'
+    if: github.event.action == 'opened' || github.event.action == 'edited'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -55,6 +55,28 @@ jobs:
           name: itog
           path: itog
       - run: node .github/robot/prinyat.mjs otvet itog
+      - run: gh issue comment "$NUM" --repo "$REPO" --body-file itog/otvet.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUM: ${{ github.event.issue.number }}
+          REPO: ${{ github.repository }}
+  # Отказ всегда с причиной: владелец ставит метку «нет: …», автор получает объяснение и что поправить.
+  otkaz:
+    if: >-
+      github.event.action == 'labeled' && startsWith(github.event.label.name, 'нет: ') &&
+      github.event.sender.login == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node .github/robot/prinyat.mjs otkaz itog
+        env:
+          LABEL: ${{ github.event.label.name }}
       - run: gh issue comment "$NUM" --repo "$REPO" --body-file itog/otvet.md
         env:
           GH_TOKEN: ${{ github.token }}
@@ -81,6 +103,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NUM: ${{ github.event.issue.number }}
           REPO: ${{ github.repository }}
+          LOGIN: ${{ github.event.issue.user.login }}
         run: |
           SHA=$(gh api "repos/$REPO/issues/$NUM/comments" --paginate --jq '.[] | select(.user.login=="github-actions[bot]") | .body' | sed -n 's/^kod \([0-9a-f]\{16\}\)$/\1/p' | tail -1)
           test -n "$SHA"

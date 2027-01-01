@@ -4,8 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       igra:
-        description: Имя игры из адреса /g/имя/
+        description: Имя игры из адреса /g/имя/ или код жалобы x…
         required: true
+      zapret:
+        description: Закрыть и по ссылке (за нарушение правил)
+        type: boolean
+        default: false
 permissions: {}
 jobs:
   snyat:
@@ -20,6 +24,7 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           IGRA: ${{ inputs.igra }}
+          ZAPRET: ${{ inputs.zapret }}
           REPO: ${{ github.repository }}
         run: |
           node .github/robot/prinyat.mjs snyat "$IGRA"
